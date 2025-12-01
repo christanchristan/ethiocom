@@ -1,69 +1,34 @@
-
-
-
-
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/services.dart';
+import 'dart:convert';
 import 'package:get/get.dart';
-import 'package:shopping_store/data/services/firebase_storage_services.dart';
+import 'package:http/http.dart' as http;
 import 'package:shopping_store/features/shop/models/banner_model.dart';
 
-import '../../../utils/exceptions/firebase_exceptions.dart';
-import '../../../utils/exceptions/format_exceptions.dart';
-import '../../../utils/exceptions/platform_exceptions.dart';
-
-class BannerRepository extends GetxController{
+class BannerRepository extends GetxController {
   static BannerRepository get instance => Get.find();
 
+  final String baseUrl = "http://192.168.0.101:8000/api/core/products/";
 
-  /// Variables
-  final _db = FirebaseFirestore.instance;
-  final storage = FirebaseStorage.instance;
+  /// Fetch banners from Python backend
+  Future<List<BannerModel>> fetchBanners() async {
+    try {
+      final response = await http.get(Uri.parse(baseUrl));
 
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
 
-  /// Get all order related to current user
-  Future<List<BannerModel>> fetchBanners() async{
-    try{
-
-      final result = await _db.collection("Banners").where('Active',isEqualTo: true).get();
-      return result.docs.map((documentSnapshot) => BannerModel.fromDocument(documentSnapshot)).toList();
-
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
+        return data
+            .map((json) => BannerModel.fromJson(json))
+            .toList();
+      } else {
+        throw "Server Error: ${response.statusCode}";
+      }
+    } catch (e) {
+      throw "Failed to load banners: $e";
     }
   }
 
-  Future<void> uploadDummyBanners(List<BannerModel> banners) async{
-    try{
-      final storage = Get.put(HkFirebaseStorageService());
-
-      for(var banner in banners){
-
-        // Get Uint8List of asset image
-        final imageFile = await HkFirebaseStorageService().getImageDataFromAssets(banner.imageUrl);
-
-        // Upload banner to Firebase Storage
-        final imageUrl = await HkFirebaseStorageService().uploadImageData('Banners/', imageFile, DateTime.now().microsecondsSinceEpoch.toString());
-
-        // Assign banner url to model
-        banner.imageUrl = imageUrl;
-
-        await _db.collection("Banners").doc().set(banner.toJson());
-
-      }
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
-    }
+  /// No upload function – backend does NOT support uploading banners from Flutter
+  Future<void> uploadDummyBanners() async {
+    throw "Uploading banners is disabled. Python backend does not support it.";
   }
 }

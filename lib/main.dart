@@ -1,28 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+
+import 'package:shopping_store/features/personalization/controllers/user_controller.dart';
 import 'data/repositories/authentication/authentication_repository.dart';
-import 'firebase_options.dart';
+import 'package:shopping_store/features/shop/controllers/product/variation_controller.dart';
 import 'my_app.dart';
+import 'package:shopping_store/utils/local_storage/storage_utility.dart';
+import 'package:shopping_store/navigation_menu.dart';
+import 'package:shopping_store/features/shop/controllers/product/cart_controller.dart';
+void main() async { 
+  WidgetsFlutterBinding.ensureInitialized();
 
-void main()  async{
+  FlutterNativeSplash.preserve(
+      widgetsBinding: WidgetsFlutterBinding.ensureInitialized());
 
-  /// Widgets Binding
-  final WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
-
-  /// -- GetX Local Storage
-  await GetStorage.init();
-
-  /// Await Native Splash
-  FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
+  await HkLocalStorage.init("Gullit Market");
   
-  /// -- Initialize Firebase & Authentication Repository
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform,).then(
-          (FirebaseApp value) => Get.put(AuthenticationRepository()));
+  Get.put(AuthenticationRepository(), permanent: true);
+  Get.put(UserController(), permanent: true);
+  Get.put(VariationController(), permanent: true);
+    Get.put(CartController(), permanent: true);
+  Get.put(NavigationController(), permanent: true);
 
-  // Load all the Material Design / Themes / Localizations / Bindings
   runApp(const MyApp());
-  
 }

@@ -17,14 +17,17 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = UserController.instance;
+
     return Scaffold(
       appBar: const HkAppBar(
         showBackArrow: true,
         title: Text('Profile'),
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(HkSizes.defaultSpace),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(HkSizes.defaultSpace).add(
+            const EdgeInsets.only(bottom: 40),
+          ),
           child: Column(
             children: [
               /// Profile Picture
@@ -32,46 +35,93 @@ class ProfileScreen extends StatelessWidget {
                 width: double.infinity,
                 child: Column(
                   children: [
-                    Obx((){
-                      final networkImage = controller.user.value.profilePicture;
-                      final image = networkImage.isNotEmpty ? networkImage : HkImages.user ;
+                    Obx(() {
+                      final networkImage = controller.currentUser.value.profilePicture;
+                      final image = networkImage.isNotEmpty ? networkImage : HkImages.user;
                       return controller.imageUploading.value
-                          ? const HkShimmerEffect(width: 80, height: 80, radius: 80,)
-                          : HkCircularImage(image: image, height: 80, width: 80,isNetworkImage: networkImage.isNotEmpty,);
-                    } ),
-                    TextButton(onPressed: () => controller.uploadUserProfilePicture(), child: const Text('Change Profile Picture'))
+                          ? const HkShimmerEffect(width: 80, height: 80, radius: 80)
+                          : HkCircularImage(
+                              image: image,
+                              height: 80,
+                              width: 80,
+                              isNetworkImage: networkImage.isNotEmpty,
+                            );
+                    }),
+                    TextButton(
+                      onPressed: () => controller.uploadUserProfilePicture(),
+                      child: const Text('Change Profile Picture'),
+                    )
                   ],
                 ),
               ),
-              const SizedBox(height: HkSizes.spaceBtwItems/2,),
+              const SizedBox(height: HkSizes.spaceBtwItems / 2),
 
-              /// Details
               const Divider(),
-              const SizedBox(height: HkSizes.spaceBtwItems,),
+              const SizedBox(height: HkSizes.spaceBtwItems),
 
               /// Profile Information
               const HkSectionHeading(title: 'Profile Information'),
-              const SizedBox(height: HkSizes.spaceBtwItems,),
+              const SizedBox(height: HkSizes.spaceBtwItems),
 
-              HkProfileMenu(title: 'Name',value: controller.user.value.fullName,onPressed: () => Get.to(() => const ChangeName()),),
-              HkProfileMenu(title: 'Username',value: controller.user.value.username,onPressed: (){},),
+              Obx(() => HkProfileMenu(
+                    title: 'Name',
+                    value: controller.currentUser.value.fullName,
+                    onPressed: () => Get.to(() => const ChangeName()),
+                  )),
+              Obx(() => HkProfileMenu(
+                    title: 'Username',
+                    value: controller.currentUser.value.username,
+                    onPressed: () {},
+                  )),
 
-              /// Personal Information
               const HkSectionHeading(title: 'Personal Information'),
-              const SizedBox(height: HkSizes.spaceBtwItems,),
+              const SizedBox(height: HkSizes.spaceBtwItems),
 
-              HkProfileMenu(title: 'User ID',value: controller.user.value.id,onPressed: (){},icon: Iconsax.copy,),
-              HkProfileMenu(title: 'E-mail',value: controller.user.value.email,onPressed: (){},),
-              HkProfileMenu(title: 'Phone Number',value: controller.user.value.phoneNumber,onPressed: (){},),
-              HkProfileMenu(title: 'Gender',value: 'Male',onPressed: (){},),
-              HkProfileMenu(title: 'Date of Birth',value: '22-September, 2003',onPressed: (){},),
+              Obx(() => HkProfileMenu(
+                    title: 'User ID',
+                    value: controller.currentUser.value.id,
+                    onPressed: () {},
+                    icon: Iconsax.copy,
+                  )),
+              Obx(() => HkProfileMenu(
+                    title: 'E-mail',
+                    value: controller.currentUser.value.email,
+                    onPressed: () {},
+                  )),
+              Obx(() => HkProfileMenu(
+                    title: 'Phone Number',
+                    value: controller.currentUser.value.phoneNumber,
+                    onPressed: () {},
+                  )),
+              HkProfileMenu(title: 'Gender', value: 'Male', onPressed: () {}),
+              HkProfileMenu(title: 'Date of Birth', value: '22-September, 2003', onPressed: () {}),
+
               const Divider(),
-              const SizedBox(height: HkSizes.spaceBtwItems,),
+              const SizedBox(height: HkSizes.spaceBtwItems),
 
               /// Close Account Button
               Center(
-                child: TextButton(onPressed: () => controller.deleteAccountWarningPopup(),
-                child: const Text('Close Account',style: TextStyle(color: Colors.red),),),
+                child: TextButton(
+                  onPressed: () {
+                    // Show confirmation dialog before deleting
+                    Get.defaultDialog(
+                      title: 'Delete Account',
+                      middleText: 'Are you sure you want to delete your account? This action cannot be undone.',
+                      textCancel: 'Cancel',
+                      textConfirm: 'Delete',
+                      confirmTextColor: Colors.white,
+                      onConfirm: () async {
+                        Get.back(); // Close dialog
+                        await controller.deleteUserAccount(); // Call delete method
+                      },
+                      onCancel: () {},
+                    );
+                  },
+                  child: const Text(
+                    'Close Account',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                ),
               )
             ],
           ),
@@ -80,5 +130,3 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 }
-
-

@@ -1,38 +1,68 @@
-
-
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:convert';
 import 'package:get/get.dart';
-import 'package:shopping_store/data/repositories/authentication/authentication_repository.dart';
-
+import 'package:http/http.dart' as http;
+import 'package:get_storage/get_storage.dart';
 import '../../../features/shop/models/order_model.dart';
 
-class OrderRepository extends GetxController{
+class OrderRepository extends GetxController {
   static OrderRepository get instance => Get.find();
 
-  /// Variables
-  final _db = FirebaseFirestore.instance;
+  final String baseUrl = 'http://192.168.0.101:8000/api';
+  final GetStorage storage = GetStorage();
 
-
-  /// Get all orders related to current User
-  Future<List<OrderModel>> fetchUserOrders() async{
+  /// Fetch all orders for current user from backend
+  Future<List<OrderModel>> fetchUserOrders() async {
     try {
-      final userId = AuthenticationRepository.instance.authUser!.uid;
-      if (userId.isEmpty) throw 'Unable to find user information. Try again in few minutes.';
+      final token = storage.read('USER_TOKEN');
+      if (token == null) throw 'User not logged in';
 
-      final result = await _db.collection("Users").doc(userId).collection("Orders").get();
-      return result.docs.map((e) => OrderModel.fromSnapshot(e),).toList();
+      final url = Uri.parse('$baseUrl/orders/');
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
-    }catch(e){
-      throw 'Something went wrong while fetching Order Information. Try again later';
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as List;
+        return data.map((e) => OrderModel.fromJson(e)).toList();
+      } else {
+        print("Fetch orders failed: ${response.body}");
+        throw 'Failed to fetch orders';
+      }
+    } catch (e) {
+      print("Error: $e");
+      throw 'Something went wrong while fetching orders. Try again later';
     }
   }
 
-  /// Store new user order
-  Future<void> saveOrder(OrderModel order, String userId) async{
-    try{
-      await _db.collection("Users").doc(userId).collection("Orders").add(order.toJson());
-    }catch(e){
-      throw 'Something went wrong while saving Order Information. Try again later';
+  /// Save a new order for current user via backend
+  Future<void> saveOrder(OrderModel order) async {
+    try {
+      final token = storage.read('USER_TOKEN');
+      if (token == null) throw 'User not logged in';
+
+      final url = Uri.parse('$baseUrl/checkout/');
+      final response = await http.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(order.toJson()),
+      );
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        print('Order saved successfully');
+      } else {
+        print("Save order failed: ${response.body}");
+        throw 'Failed to save order';
+      }
+    } catch (e) {
+      print("Error saving order: $e");
+      throw 'Something went wrong while saving order. Try again later';
     }
   }
 }

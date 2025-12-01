@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shopping_store/common/widgets/login_signup/form_divider.dart';
@@ -14,25 +13,30 @@ class SignUpScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(HkSizes.defaultSpace),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(HkSizes.defaultSpace).add(
+            const EdgeInsets.only(bottom: 40),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               /// Title
-              Text(HkTexts.signupTitle, style: Theme.of(context).textTheme.headlineMedium,),
-              const SizedBox(height: HkSizes.spaceBtwSections,),
+              Text(
+                HkTexts.signupTitle,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: HkSizes.spaceBtwSections),
 
               /// Form
               const HkSignUpForm(),
 
               /// Divider
               HkFormDivider(dividerText: HkTexts.orSignUpWith.capitalize!),
-              const SizedBox(height: HkSizes.spaceBtwSections,),
+              const SizedBox(height: HkSizes.spaceBtwSections),
 
               /// Social Buttons
-              const HkSocialButtons()
+              const HkSocialButtons(),
             ],
           ),
         ),
@@ -40,5 +44,3 @@ class SignUpScreen extends StatelessWidget {
     );
   }
 }
-
-

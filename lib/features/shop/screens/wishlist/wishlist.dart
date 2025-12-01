@@ -32,11 +32,9 @@ class FavouriteScreen extends StatelessWidget {
           )
         ],
       ),
-      body: SingleChildScrollView(
-        child: Padding(
+      body: SafeArea(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(HkSizes.defaultSpace),
-
-          /// Product Grid
           child: Obx(
             () => FutureBuilder(
                 future: controller.favouriteProducts(),
@@ -55,7 +53,8 @@ class FavouriteScreen extends StatelessWidget {
                     itemCount: 6,
                   );
 
-                  final widget = HkCloudHelperFunctions.checkMultiRecordState(snapshot: snapshot, loader: loader, nothingFound: emptyWidget);
+                  final widget = HkCloudHelperFunctions.checkMultiRecordState(
+                      snapshot: snapshot, loader: loader, nothingFound: emptyWidget);
                   if (widget != null) return widget;
 
                   final products = snapshot.data!;

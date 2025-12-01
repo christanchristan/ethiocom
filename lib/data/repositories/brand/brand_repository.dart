@@ -1,91 +1,63 @@
-
-
-
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/services.dart';
+import 'dart:convert';
 import 'package:get/get.dart';
-import 'package:shopping_store/data/services/firebase_storage_services.dart';
+import 'package:http/http.dart' as http;
 import 'package:shopping_store/features/shop/models/brand_model.dart';
 
-import '../../../utils/exceptions/firebase_exceptions.dart';
-import '../../../utils/exceptions/format_exceptions.dart';
-import '../../../utils/exceptions/platform_exceptions.dart';
-
-class BrandRepository extends GetxController{
+class BrandRepository extends GetxController {
   static BrandRepository get instance => Get.find();
 
+  /// Your Python backend URL
+  final String baseUrl = "http://192.168.0.101:8000/api/core";
 
-  final _db = FirebaseFirestore.instance;
+  /// -----------------------------------------
+  /// Fetch All Brands
+  /// -----------------------------------------
+  Future<List<BrandModel>> getAllBrands() async {
+    try {
+      final url = Uri.parse("$baseUrl/brands/");
+      final response = await http.get(url);
 
-  /// Fetch All brands
-  Future<List<BrandModel>> getAllBrands() async{
-    try{
-
-      final snapshot = await _db.collection("Brands").get();
-      return snapshot.docs.map((brand) => BrandModel.fromJson(brand.data())).toList();
-
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
-    }
-  }
-
-  /// Get brands for specific category
-  Future<List<BrandModel>> getBrandsForCategory(String categoryId) async{
-    try{
-
-      // Query to get all documents where categoryId matches the provided categoryId
-      QuerySnapshot brandCategoryQuery = await _db.collection("BrandCategory").where("CategoryId",isEqualTo: categoryId).get();
-
-      // Extract brandIds from the documents
-      List<String> brandIds = brandCategoryQuery.docs.map((doc) => doc['BrandId'] as String ).toList();
-
-      // Query to get all documents where the brandId is in the list of brandIds, FieldPath.documentId to query documents in collection
-      final brandsQuery = await _db.collection("Brands").where(FieldPath.documentId,whereIn: brandIds).limit(2).get();
-
-
-      final brands = brandsQuery.docs.map((e) => BrandModel.fromSnapshot(e)).toList();
-
-      return brands;
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
-    }
-  }
-
-
-  /// Upload Dummy Brands
-  Future<void> uploadDummyBrands(List<BrandModel> brands) async{
-    try{
-      final storage = Get.put(HkFirebaseStorageService());
-
-      for(var brand in brands){
-
-        final imageFile = await storage.getImageDataFromAssets(brand.image);
-
-        String imageUrl = await storage.uploadImageData("Brands", imageFile, brand.name);
-
-        brand.image = imageUrl;
-
-        await _db.collection("Brands").doc(brand.id).set(brand.toJson());
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
+        return data.map((json) => BrandModel.fromJson(json)).toList();
+      } else {
+        throw "Failed to load brands";
       }
+    } catch (e) {
+      throw "Error fetching brands: $e";
+    }
+  }
 
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
+  /// -----------------------------------------
+  /// Get Brands For Specific Category
+  /// -----------------------------------------
+  Future<List<BrandModel>> getBrandsForCategory(String categoryId) async {
+    try {
+      final url = Uri.parse("$baseUrl/brands/by-category/$categoryId/");
+      final response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        final List jsonData = jsonDecode(response.body);
+        return jsonData.map((json) => BrandModel.fromJson(json)).toList();
+      } else {
+        throw "Failed to load brands for category";
+      }
+    } catch (e) {
+      throw "Error: $e";
+    }
+  }
+
+  /// -----------------------------------------
+  /// Dummy Upload (Optional)
+  /// -----------------------------------------
+  Future<void> uploadDummyBrands(List<BrandModel> brands) async {
+    try {
+      for (var brand in brands) {
+        final url = Uri.parse("$baseUrl/brands/create/");
+        await http.post(url, body: brand.toJson());
+      }
+    } catch (e) {
+      throw "Error uploading brands: $e";
     }
   }
 }

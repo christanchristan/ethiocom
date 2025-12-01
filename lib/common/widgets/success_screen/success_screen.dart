@@ -19,25 +19,43 @@ class SuccessScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: HkSpacingStyle.paddingWithAppBarHeight * 2,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          // Keep original padding and add bottom padding correctly
+          padding: HkSpacingStyle.paddingWithAppBarHeight.add(
+            const EdgeInsets.only(bottom: 40),
+          ),
           child: Column(
             children: [
               /// Image
-              Image(image: AssetImage(image),
-                width: HkHelperFunctions.screenWidth() * 0.6,),
-              const SizedBox(height: HkSizes.spaceBtwSections,),
+              Image(
+                image: AssetImage(image),
+                width: HkHelperFunctions.screenWidth() * 0.6,
+              ),
+              const SizedBox(height: HkSizes.spaceBtwSections),
 
-              /// Title % Subtitle
-              Text(title, style: Theme.of(context).textTheme.headlineMedium,textAlign: TextAlign.center,),
-              const SizedBox(height: HkSizes.spaceBtwItems,),
-              Text(subtitle, style: Theme.of(context).textTheme.labelMedium,textAlign: TextAlign.center,),
-              const SizedBox(height: HkSizes.spaceBtwSections,),
+              /// Title & Subtitle
+              Text(
+                title,
+                style: Theme.of(context).textTheme.headlineMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: HkSizes.spaceBtwItems),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.labelMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: HkSizes.spaceBtwSections),
 
-              /// Buttons
-              SizedBox(width: double.infinity,child: ElevatedButton(onPressed: onPress,
-              child: const Text(HkTexts.hkContinue),),)
+              /// Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: onPress,
+                  child: const Text(HkTexts.hkContinue),
+                ),
+              )
             ],
           ),
         ),

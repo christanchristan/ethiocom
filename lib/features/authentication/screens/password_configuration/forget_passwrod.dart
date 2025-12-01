@@ -16,24 +16,26 @@ class ForgetPassScreen extends StatelessWidget {
     final controller = Get.put(ForgetPasswordController());
     return Scaffold(
       appBar: AppBar(),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(HkSizes.defaultSpace),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          // Add bottom padding to avoid overflow
+          padding: const EdgeInsets.all(HkSizes.defaultSpace).add(
+            const EdgeInsets.only(bottom: 40),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               /// Heading
-              Text(HkTexts.forgetPasswordTitle, style: Theme
-                  .of(context)
-                  .textTheme
-                  .headlineMedium,),
-              const SizedBox(height: HkSizes.spaceBtwItems,),
-              Text(HkTexts.forgetPasswordSubTitle, style: Theme
-                  .of(context)
-                  .textTheme
-                  .labelMedium,),
-              const SizedBox(height: HkSizes.spaceBtwSections * 2,),
+              Text(
+                HkTexts.forgetPasswordTitle,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: HkSizes.spaceBtwItems),
+              Text(
+                HkTexts.forgetPasswordSubTitle,
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+              const SizedBox(height: HkSizes.spaceBtwSections * 2),
 
               /// Text Field
               Form(
@@ -42,14 +44,21 @@ class ForgetPassScreen extends StatelessWidget {
                   controller: controller.email,
                   validator: (value) => HkValidator.validateEmail(value),
                   decoration: const InputDecoration(
-                      labelText: HkTexts.email, prefixIcon: Icon(Iconsax.direct_right)),),
+                    labelText: HkTexts.email,
+                    prefixIcon: Icon(Iconsax.direct_right),
+                  ),
+                ),
               ),
-              const SizedBox(height: HkSizes.spaceBtwSections,),
+              const SizedBox(height: HkSizes.spaceBtwSections),
 
               /// Submit Button
-              SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () => controller.sendPasswordResetEmail(),
-                child: const Text(HkTexts.submit),),)
-
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => controller.sendPasswordResetEmail(),
+                  child: const Text(HkTexts.submit),
+                ),
+              ),
             ],
           ),
         ),

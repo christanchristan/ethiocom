@@ -1,7 +1,3 @@
-
-
-
-
 import 'package:get/get.dart';
 import 'package:shopping_store/features/authentication/screens/login/login.dart';
 import 'package:shopping_store/features/authentication/screens/onboarding/onboarding.dart';
@@ -20,23 +16,26 @@ import 'package:shopping_store/features/shop/screens/store/store.dart';
 import 'package:shopping_store/features/shop/screens/wishlist/wishlist.dart';
 import 'package:shopping_store/routes/routes.dart';
 
-class AppRoutes{
+import '../navigation_menu.dart';  // ⭐ added so home opens NavigationMenu
+
+class AppRoutes {
   static final pages = [
-    GetPage(name: HkRoutes.home, page: () => const HomeScreen(),),
-    GetPage(name: HkRoutes.store, page: () => const StoreScreen(),),
-    GetPage(name: HkRoutes.favourites, page: () => const FavouriteScreen(),),
-    GetPage(name: HkRoutes.settings, page: () => const SettingsScreen(),),
-    GetPage(name: HkRoutes.productReviews, page: () => const ProductReviewsScreen(),),
-    GetPage(name: HkRoutes.order, page: () => const OrdersScreen(),),
-    GetPage(name: HkRoutes.checkout, page: () => const CheckoutScreen(),),
-    GetPage(name: HkRoutes.cart, page: () => const CartScreen(),),
-    GetPage(name: HkRoutes.userProfile, page: () => const ProfileScreen(),),
-    GetPage(name: HkRoutes.userAddress, page: () => const UserAddressScreen(),),
-    GetPage(name: HkRoutes.signup, page: () => const SignUpScreen(),),
-    GetPage(name: HkRoutes.verifyEmail, page: () => const VerifyEmailScreen(),),
-    GetPage(name: HkRoutes.signIn, page: () => const LoginScreen(),),
-    GetPage(name: HkRoutes.forgetPassword, page: () => const ForgetPassScreen(),),
-    GetPage(name: HkRoutes.onBoarding, page: () => const OnBoardingScreen(),),
-    // add more as needed
+    /// ⭐ FIXED: home opens NavigationMenu instead of HomeScreen
+    GetPage(name: HkRoutes.home, page: () => const NavigationMenu()),
+
+    GetPage(name: HkRoutes.store, page: () => const StoreScreen()),
+    GetPage(name: HkRoutes.favourites, page: () => const FavouriteScreen()),
+    GetPage(name: HkRoutes.settings, page: () => const SettingsScreen()),
+    GetPage(name: HkRoutes.productReviews, page: () => const ProductReviewsScreen()),
+    GetPage(name: HkRoutes.order, page: () => const OrdersScreen()),
+    GetPage(name: HkRoutes.checkout, page: () => const CheckoutScreen()),
+    GetPage(name: HkRoutes.cart, page: () => const CartScreen()),
+    GetPage(name: HkRoutes.userProfile, page: () => const ProfileScreen()),
+    GetPage(name: HkRoutes.userAddress, page: () => const UserAddressScreen()),
+    GetPage(name: HkRoutes.signup, page: () => const SignUpScreen()),
+    GetPage(name: HkRoutes.verifyEmail, page: () => const VerifyEmailScreen()),
+    GetPage(name: HkRoutes.signIn, page: () => const LoginScreen()),
+    GetPage(name: HkRoutes.forgetPassword, page: () => const ForgetPassScreen()),
+    GetPage(name: HkRoutes.onBoarding, page: () => const OnBoardingScreen()),
   ];
 }

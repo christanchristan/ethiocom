@@ -10,6 +10,7 @@ import 'package:shopping_store/data/repositories/product_repository.dart';
 import 'package:shopping_store/features/shop/models/product_model.dart';
 import 'package:shopping_store/utils/helpers/helper_functions.dart';
 
+
 import '../models/category_model.dart';
 
 class CategoryController extends GetxController{
@@ -46,7 +47,7 @@ class CategoryController extends GetxController{
       allCategories.assignAll(categories);
 
       // Filter Featured Categories
-      featuredCategories.assignAll(categories.where((category) => category.isFeatured && category.parentId.isEmpty).take(8).toList());
+      featuredCategories.assignAll(categories.take(8).toList());
 
     }catch(e){
       HkHelperFunctions.errorSnackBar(title: 'Oh Snap!', message: e.toString());

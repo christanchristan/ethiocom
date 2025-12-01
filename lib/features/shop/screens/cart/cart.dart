@@ -1,16 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:iconsax/iconsax.dart';
+
 import 'package:shopping_store/common/widgets/appbar/appbar.dart';
-import 'package:shopping_store/common/widgets/custom_shapes/containers/rounded_container.dart';
-import 'package:shopping_store/common/widgets/icons/circular_icon.dart';
-import 'package:shopping_store/common/widgets/images/rounded_image.dart';
+
+
 import 'package:shopping_store/common/widgets/loaders/animation_loader.dart';
-import 'package:shopping_store/common/widgets/products/product_price_text.dart';
-import 'package:shopping_store/common/widgets/texts/brand_title.dart';
-import 'package:shopping_store/common/widgets/texts/brand_title_text_with_verify_icon.dart';
-import 'package:shopping_store/common/widgets/texts/product_title.dart';
+
 import 'package:shopping_store/features/shop/controllers/product/cart_controller.dart';
 import 'package:shopping_store/features/shop/screens/cart/widgets/cart_items.dart';
 import 'package:shopping_store/features/shop/screens/checkout/checkout.dart';
@@ -67,10 +63,7 @@ class CartScreen extends StatelessWidget {
           ? const SizedBox()
           : Padding(
               padding: const EdgeInsets.all(HkSizes.defaultSpace),
-              child: ElevatedButton(
-                onPressed: () => Get.to(() => const CheckoutScreen()),
-                child: Obx(() => Text('Checkout \$${controller.totalCartPrice.value}')),
-              ),
+              
             ),
     );
   }

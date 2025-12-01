@@ -1,9 +1,5 @@
-
-
-
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
-import 'package:shopping_store/data/repositories/user/user_repository.dart';
 import 'package:shopping_store/features/personalization/controllers/user_controller.dart';
 import 'package:shopping_store/features/personalization/screens/profile/profile.dart';
 import 'package:shopping_store/utils/constants/image_strings.dart';
@@ -12,71 +8,79 @@ import 'package:shopping_store/utils/popups/full_screen_loader.dart';
 
 import '../../../utils/helpers/network_manager.dart';
 
-class UpdateNameController extends GetxController{
+class UpdateNameController extends GetxController {
   static UpdateNameController get instance => Get.find();
 
   /// Variables
   final firstName = TextEditingController();
   final lastName = TextEditingController();
   final userController = UserController.instance;
-  final userRepository = Get.put(UserRepository());
   GlobalKey<FormState> updateUserNameFormKey = GlobalKey<FormState>();
 
-
-  /// Init user data when when home screen appears
   @override
   void onInit() {
     super.onInit();
     initializeNames();
   }
 
-  /// Fetch user record
-  Future<void> initializeNames() async{
-    firstName.text = userController.user.value.firstName;
-    lastName.text = userController.user.value.lastName;
+  /// Initialize text fields with current user's names
+  Future<void> initializeNames() async {
+    firstName.text = userController.currentUser.value.firstName;
+    lastName.text = userController.currentUser.value.lastName;
   }
 
-  Future<void> updateUserName() async{
-    try{
+  /// Update user's first and last name locally
+  Future<void> updateUserName() async {
+    try {
+      HkFullScreenLoader.openLoadingDialog(
+        'We are updating your information...',
+        HkImages.docerAnimation,
+      );
 
-      // Start Loading
-      HkFullScreenLoader.openLoadingDialog('We are updating your information...', HkImages.docerAnimation);
-
-      // Check internet connectivity
+      // Optional: Check internet connectivity
       final isConnected = await NetworkManager.instance.isConnected();
-      if(!isConnected){
+      if (!isConnected) {
+        HkFullScreenLoader.stopLoading();
+        HkHelperFunctions.warningSnackBar(
+          title: 'No Internet',
+          message: 'Please check your internet connection.',
+        );
+        return;
+      }
+
+      // Form validation
+      if (!updateUserNameFormKey.currentState!.validate()) {
         HkFullScreenLoader.stopLoading();
         return;
       }
 
-      // Form Validation
-      if(!updateUserNameFormKey.currentState!.validate()){
-        HkFullScreenLoader.stopLoading();
-        return;
-      }
+      // Update user locally via UserController
+      userController.currentUser.update((user) {
+        if (user != null) {
+          user.firstName = firstName.text.trim();
+          user.lastName = lastName.text.trim();
+        }
+      });
+      userController.currentUser.refresh();
 
-      // Update user's first & last name in the Firebase Firestore
-      Map<String, dynamic> name = {'FirstName': firstName.text.trim(), 'LastName': lastName.text.trim()};
-      await userRepository.updateSingleField(name);
+      // Save to local storage
+      await userController.saveUserRecord(userController.currentUser.value);
 
-      // Update the Rx User value
-      userController.user.value.firstName = firstName.text;
-      userController.user.value.lastName = lastName.text;
-      
-      // Remove Loading
       HkFullScreenLoader.stopLoading();
-      
-      // Show Success Message
-      HkHelperFunctions.successSnackBar(title: 'Congratulations', message: 'Your name has been updated');
 
-      // Move to previous screen
+      HkHelperFunctions.successSnackBar(
+        title: 'Congratulations',
+        message: 'Your name has been updated',
+      );
+
+      // Navigate back
       Get.off(() => const ProfileScreen());
-
-    }catch(e){
-      // Stop Loading
+    } catch (e) {
       HkFullScreenLoader.stopLoading();
-      // Show Error message
-      HkHelperFunctions.errorSnackBar(title: 'Oh Snap!', message: e.toString());
+      HkHelperFunctions.errorSnackBar(
+        title: 'Oh Snap!',
+        message: e.toString(),
+      );
     }
   }
 }

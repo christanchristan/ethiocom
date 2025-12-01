@@ -1,190 +1,133 @@
-
-
-
-import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:io';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shopping_store/data/repositories/authentication/authentication_repository.dart';
-import 'package:shopping_store/data/repositories/user/user_repository.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:shopping_store/features/authentication/models/user_model.dart';
 import 'package:shopping_store/features/authentication/screens/login/login.dart';
-import 'package:shopping_store/features/personalization/screens/profile/widgets/re_authenticate_user_login_form.dart';
 import 'package:shopping_store/utils/constants/image_strings.dart';
-import 'package:shopping_store/utils/constants/sizes.dart';
 import 'package:shopping_store/utils/helpers/helper_functions.dart';
+import 'package:shopping_store/utils/helpers/network_manager.dart';
 import 'package:shopping_store/utils/popups/full_screen_loader.dart';
 
-import '../../../utils/helpers/network_manager.dart';
-
-class UserController extends GetxController{
+class UserController extends GetxController {
   static UserController get instance => Get.find();
 
-
-  /// Variables
+  /// Loading & reactive variables
   final profileLoading = false.obs;
-  Rx<UserModel> user = UserModel.empty().obs;
-  final userRepository = Get.put(UserRepository());
-
   final imageUploading = false.obs;
   final hidePassword = false.obs;
-  final verifyEmail = TextEditingController();
-  final verifyPassword = TextEditingController();
-  GlobalKey<FormState> reAuthFormKey = GlobalKey<FormState>();
 
+  /// Reactive current user
+  Rx<UserModel> currentUser = UserModel.empty().obs;
+
+  /// Late initialization for GetStorage
+  late final GetStorage localStorage;
+
+  /// Text controllers for re-authentication forms
+  final TextEditingController verifyEmail = TextEditingController();
+  final TextEditingController verifyPassword = TextEditingController();
+  GlobalKey<FormState> reAuthFormKey = GlobalKey<FormState>();
 
   @override
   void onInit() {
     super.onInit();
-    fetchUserRecord();
+
+    // Initialize GetStorage safely after main() init
+    localStorage = GetStorage();
+
+    // Load user from storage
+    loadUserFromStorage();
   }
 
-  Future<void> fetchUserRecord() async{
-    try{
-      profileLoading.value = true;
-      final user = await userRepository.fetchUserDetails();
-      this.user(user);
-    }catch(e){
-      user(UserModel.empty());
-    }finally{
-      profileLoading.value = false;
+  /// ---------------- AUTO-LOGIN ----------------
+  void loadUserFromStorage() {
+    final users = localStorage.read('users') ?? [];
+    if (users.isNotEmpty) {
+      final userData = users[0];
+      currentUser.value = UserModel(
+        id: userData['Id'] ?? '',
+        firstName: userData['FirstName'] ?? '',
+        lastName: userData['LastName'] ?? '',
+        username: userData['Username'] ?? '',
+        email: userData['Email'] ?? '',
+        phoneNumber: userData['PhoneNumber'] ?? '',
+        profilePicture: userData['ProfilePicture'] ?? '',
+        password: userData['Password'] ?? '',
+      );
+    } else {
+      currentUser.value = UserModel.empty();
     }
   }
 
-  /// Save user record from any registration provider
-  Future<void> saveUserRecord(UserCredential? userCredentials) async{
-    try{
-      // First update Rx User and then check if user data is already stored. If not store new data
-      await fetchUserRecord();
+  bool get isLoggedIn => currentUser.value.email.isNotEmpty;
 
-      // If no record already stored
-      if(user.value.id.isEmpty) {
-        if (userCredentials != null) {
-          // Convert Full Name to First and Last Name
-          final nameParts = UserModel.nameParts(userCredentials.user!.displayName ?? '');
-          final username = UserModel.generateUsername(userCredentials.user!.displayName ?? '');
+  /// Save user record locally
+  Future<void> saveUserRecord(UserModel user) async {
+    try {
+      currentUser.value = user;
 
-          // Map Data
-          final user = UserModel(
-              id: userCredentials.user!.uid,
-              firstName: nameParts[0],
-              lastName: nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '',
-              username: username,
-              email: userCredentials.user!.email ?? '',
-              phoneNumber: userCredentials.user!.phoneNumber ?? '',
-              profilePicture: userCredentials.user!.photoURL ?? ''
-          );
-
-          // Save user Record
-          await userRepository.saveUserRecord(user);
-        }
-      }
-    }catch(e){
+      final users = localStorage.read('users') ?? [];
+      users.removeWhere((u) => u['Id'] == user.id);
+      users.add(user.toJson());
+      localStorage.write('users', users);
+    } catch (e) {
       HkHelperFunctions.warningSnackBar(
-          title: 'Data not saved',
-        message: 'Something went wrong while saving your information. You can re-save your data in your profile.'
+        title: 'Data not saved',
+        message:
+            'Something went wrong while saving your information. You can re-save your data in your profile.',
       );
     }
   }
 
-  /// Delete Account Warning
-  void deleteAccountWarningPopup(){
-    Get.defaultDialog(
-      contentPadding: const EdgeInsets.all(HkSizes.md),
-      title: 'Delete Account',
-      middleText: 'Are you sure you want to delete account Permanently? This action is not reversible and all of your data will be removed permanently.',
-      confirm: ElevatedButton(
-          onPressed: () async => deleteUserAccount() ,
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
-          child: const Padding(padding: EdgeInsets.symmetric(horizontal: HkSizes.lg), child: Text('Delete'),)
-      ),
-      cancel: OutlinedButton(
-          onPressed: () => Navigator.of(Get.overlayContext!).pop(),
-          child: const Text('Cancel'))
-    );
-  }
-
-  /// Delete User Account
-  void deleteUserAccount() async{
-    try{
-      
+  /// Delete user account locally (logout)
+  Future<void> deleteUserAccount() async {
+    try {
       HkFullScreenLoader.openLoadingDialog('Processing', HkImages.docerAnimation);
 
-      /// First Re-Authenticate User
-      final auth = AuthenticationRepository.instance;
-      final provider = auth.authUser!.providerData.map((e) => e.providerId).first;
-      if(provider.isNotEmpty){
-        // Re verify Auth Email
-        if(provider == 'google.com'){
-           await auth.signInWithGoogle();
-           await auth.deleteAccount();
-           HkFullScreenLoader.stopLoading();
-           Get.offAll(() => const LoginScreen());
-        } else if(provider == 'password'){
-          HkFullScreenLoader.stopLoading();
-          Get.to(() => const ReAuthLoginForm());
-        }
-      }
-      
-    }catch(e){
+      final users = localStorage.read('users') ?? [];
+      users.removeWhere((u) => u['Id'] == currentUser.value.id);
+      localStorage.write('users', users);
+
+      currentUser.value = UserModel.empty();
+
       HkFullScreenLoader.stopLoading();
-      HkHelperFunctions.errorSnackBar(title: 'Oh Snap!',message: e.toString());
-    }
-  }
-
-  /// RE_AUTHENTICATE before deleting
-  Future<void> reAuthenticateEmailAndPasswordUser() async{
-    try{
-      // Start Login
-      HkFullScreenLoader.openLoadingDialog('Processing', HkImages.docerAnimation);
-
-      // Check internet Connectivity
-      final isConnected = await NetworkManager.instance.isConnected();
-      if(!isConnected){
-        HkFullScreenLoader.stopLoading();
-        return;
-      }
-
-      // Form Validation
-      if(!reAuthFormKey.currentState!.validate()){
-        HkFullScreenLoader.stopLoading();
-        return;
-      }
-
-      // ReAuthenticate user with email and password
-      await AuthenticationRepository.instance.reAuthenticateWithEmailAndPassword(verifyEmail.text.trim(), verifyPassword.text.trim());
-      await AuthenticationRepository.instance.deleteAccount();
-
-      // Stop Loading
-      HkFullScreenLoader.stopLoading();
-
-      // Redirect
       Get.offAll(() => const LoginScreen());
-    }catch(e){
+    } catch (e) {
       HkFullScreenLoader.stopLoading();
       HkHelperFunctions.errorSnackBar(title: 'Oh Snap!', message: e.toString());
     }
   }
 
-  uploadUserProfilePicture() async {
+  /// Upload user profile picture locally
+  Future<void> uploadUserProfilePicture() async {
     try {
-      final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70, maxWidth: 512, maxHeight: 512);
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 70,
+        maxWidth: 512,
+        maxHeight: 512,
+      );
       if (image != null) {
-        // start loading
         imageUploading.value = true;
-        // Upload Image
-        final imageUrl = await userRepository.uploadImage('Users/Images/Profile/', image);
+        final imagePath = image.path;
 
-        // Update user Record
-        Map<String, dynamic> json = {'ProfilePicture': imageUrl};
-        await userRepository.updateSingleField(json);
+        currentUser.update((user) {
+          if (user != null) user.profilePicture = imagePath;
+        });
+        currentUser.refresh();
 
-        // update Rx User
-        user.value.profilePicture = imageUrl;
-        user.refresh();
+        final users = localStorage.read('users') ?? [];
+        final index = users.indexWhere((u) => u['Id'] == currentUser.value.id);
+        if (index != -1) {
+          users[index]['ProfilePicture'] = imagePath;
+          localStorage.write('users', users);
+        }
 
-        HkHelperFunctions.successSnackBar(title: 'Congratulations', message: 'Your Profile Image has been updated!');
+        HkHelperFunctions.successSnackBar(
+          title: 'Congratulations',
+          message: 'Your Profile Image has been updated!',
+        );
       }
     } catch (e) {
       HkHelperFunctions.errorSnackBar(title: 'Oh Snap!', message: 'Something went wrong: $e');
@@ -192,4 +135,64 @@ class UserController extends GetxController{
       imageUploading.value = false;
     }
   }
+
+  /// Re-authenticate user using email & password locally
+  Future<void> reAuthenticateEmailAndPasswordUser() async {
+    try {
+      if (!reAuthFormKey.currentState!.validate()) return;
+
+      final emailInput = verifyEmail.text.trim();
+      final passwordInput = verifyPassword.text.trim();
+
+      final users = localStorage.read('users') ?? [];
+
+      final matchedUser = users.firstWhere(
+        (u) =>
+            u['Email'] == emailInput &&
+            u['Id'] == currentUser.value.id &&
+            u['Password'] == passwordInput,
+        orElse: () => null,
+      );
+
+      if (matchedUser != null) {
+        HkHelperFunctions.successSnackBar(
+            title: 'Success', message: 'User re-authenticated successfully!');
+        Get.back();
+      } else {
+        HkHelperFunctions.errorSnackBar(
+            title: 'Failed', message: 'Email or password is incorrect.');
+      }
+    } catch (e) {
+      HkHelperFunctions.errorSnackBar(title: 'Error', message: 'Something went wrong: $e');
+    }
+  }
+
+  /// Update user first & last name locally
+  Future<void> updateUserName(String firstName, String lastName) async {
+    try {
+      currentUser.update((user) {
+        if (user != null) {
+          user.firstName = firstName;
+          user.lastName = lastName;
+        }
+      });
+      currentUser.refresh();
+
+      final users = localStorage.read('users') ?? [];
+      final index = users.indexWhere((u) => u['Id'] == currentUser.value.id);
+      if (index != -1) {
+        users[index]['FirstName'] = firstName;
+        users[index]['LastName'] = lastName;
+        localStorage.write('users', users);
+      }
+
+      HkHelperFunctions.successSnackBar(
+          title: 'Congratulations', message: 'Your name has been updated!');
+    } catch (e) {
+      HkHelperFunctions.errorSnackBar(title: 'Error', message: e.toString());
+    }
+  }
+
+  /// Helper: Full name getter
+  String get fullName => '${currentUser.value.firstName} ${currentUser.value.lastName}';
 }

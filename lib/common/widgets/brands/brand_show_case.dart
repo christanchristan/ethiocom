@@ -17,16 +17,16 @@ import 'brand_card.dart';
 class HkBrandShowcase extends StatelessWidget {
   const HkBrandShowcase({
     super.key,
-    required this.images, required this.brand
+    required this.images, required this.title
   });
 
   final List<String> images;
-  final BrandModel brand;
+   final List<String> title;
   @override
   Widget build(BuildContext context) {
     final dark = HkHelperFunctions.isDarkMode(context);
     return InkWell(
-      onTap: () => Get.to(() => BrandProducts(brand: brand)),
+      
       child: HkRoundedContainer(
         showBorder: true,
         borderColor: HkColors.darkGrey,
@@ -36,7 +36,7 @@ class HkBrandShowcase extends StatelessWidget {
         child: Column(
           children: [
             /// Brand with product count
-            HkBrandCard(brand: brand,showBorder: false),
+           
             const SizedBox(height: HkSizes.spaceBtwItems,),
 
             /// Brand Top 3 Products images

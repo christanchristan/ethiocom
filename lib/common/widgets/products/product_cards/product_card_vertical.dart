@@ -1,11 +1,6 @@
-
-
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:shopping_store/common/styles/shadows.dart';
-import 'package:shopping_store/common/widgets/icons/circular_icon.dart';
 import 'package:shopping_store/common/widgets/images/rounded_image.dart';
 import 'package:shopping_store/common/widgets/products/product_price_text.dart';
 import 'package:shopping_store/common/widgets/texts/brand_title_text_with_verify_icon.dart';
@@ -13,12 +8,12 @@ import 'package:shopping_store/common/widgets/texts/product_title.dart';
 import 'package:shopping_store/features/shop/controllers/product/product_controller.dart';
 import 'package:shopping_store/features/shop/models/product_model.dart';
 import 'package:shopping_store/features/shop/screens/product_details/product_details.dart';
+import 'package:shopping_store/utils/constants/colors.dart';
+import 'package:shopping_store/utils/constants/enums.dart';
+import 'package:shopping_store/utils/constants/image_strings.dart';
 import 'package:shopping_store/utils/constants/sizes.dart';
 import 'package:shopping_store/utils/helpers/helper_functions.dart';
 
-import '../../../../utils/constants/colors.dart';
-import '../../../../utils/constants/enums.dart';
-import '../../../../utils/constants/image_strings.dart';
 import '../../button/add_to_cart_button.dart';
 import '../../custom_shapes/containers/rounded_container.dart';
 import '../favourite_icon/favourite_icon.dart';
@@ -31,109 +26,107 @@ class HkProductCardVertical extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = ProductController.instance;
     final salePercentage = controller.calculateSalePercentage(product.price, product.salePrice);
-
     final dark = HkHelperFunctions.isDarkMode(context);
 
-    /// Container with side paddings, color, edges, radius and shadow
+    // Dynamic width for GridView
+    final double cardWidth = (MediaQuery.of(context).size.width / 2) - HkSizes.spaceBtwItems * 1.5;
+
     return GestureDetector(
-      onTap: ()=> Get.to(()=> ProductDetailsScreen(product: product,)),
+      onTap: () {
+        Get.to(() => ProductDetailsScreen(product: product));
+      },
       child: Container(
-        width: 180,
+        width: cardWidth,
         padding: const EdgeInsets.all(1),
         decoration: BoxDecoration(
           boxShadow: [HkShadowStyle.verticalProductShadow],
           borderRadius: BorderRadius.circular(HkSizes.productImageRadius),
-          color: dark ? HkColors.darkerGrey : HkColors.white
+          color: dark ? HkColors.darkerGrey : HkColors.white,
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            /// Thumbnail, Wishlist Button And Discount Tag
+            /// Thumbnail + Sale Tag + Favourite Icon
             HkRoundedContainer(
-              height: 180,
-              width: 180,
+              height: cardWidth,
+              width: cardWidth,
               padding: const EdgeInsets.all(HkSizes.sm),
               backgroundColor: dark ? HkColors.dark : HkColors.light,
               child: Stack(
                 children: [
-                  /// Thumbnail Image
-                  Center(child: HkRoundedImage(imageUrl: product.thumbnail,applyImageRadius: true,isNetworkImage: true,)),
-
-                  /// Sale Tag
-                  if(salePercentage != null)
-                  Positioned(
-                    top: 12,
-                    child: HkRoundedContainer(
-                      radius: HkSizes.sm,
-                      backgroundColor: HkColors.secondary.withOpacity(0.8),
-                      padding: const EdgeInsets.symmetric(horizontal: HkSizes.sm, vertical: HkSizes.xs),
-                      child: Text('$salePercentage%', style: Theme.of(context).textTheme.labelLarge!.apply(color: HkColors.black),),
+                  Center(
+                    child: HkRoundedImage(
+                     imageUrl: product.pImages.isNotEmpty ? product.pImages[0] : HkImages.productImage1,
+                      applyImageRadius: true,
+                     
                     ),
                   ),
-
-                  /// Favourite Icon Button
+                  if (salePercentage != null)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: HkRoundedContainer(
+                        radius: HkSizes.sm,
+                        backgroundColor: HkColors.secondary.withOpacity(0.8),
+                        padding: const EdgeInsets.symmetric(horizontal: HkSizes.sm, vertical: HkSizes.xs),
+                        child: Text(
+                          '$salePercentage%',
+                          style: Theme.of(context).textTheme.labelLarge!.apply(color: HkColors.black),
+                        ),
+                      ),
+                    ),
                   Positioned(
-                      right: 0,
-                      top: 0,
-                      child: HkFavouriteIcon(productId: product.id,))
-                ],
-              )
-            ),
-            const SizedBox(height: HkSizes.spaceBtwItems/2,),
-
-            /// Details
-            Padding(
-              padding: const EdgeInsets.only(left: HkSizes.sm),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  /// Title
-                  Align(alignment: Alignment.centerLeft,child: HkProductTitleText(title: product.title, smallSize: true,)),
-                  const SizedBox(height: HkSizes.spaceBtwItems/2,),
-                  /// Brand Name
-                  HkBrandTitleWithVerifyIcon(title: product.brand!.name)
+                    right: 0,
+                    top: 0,
+                    child: HkFavouriteIcon(productId: product.pid),
+                  ),
                 ],
               ),
             ),
-            const Spacer(),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
+            const SizedBox(height: HkSizes.spaceBtwItems / 2),
 
-                /// Price
-                Flexible(
-                  child: Column(
-                    children: [
-                      /// if There is Sale then show sale actual price with line-through
-                      if(product.productType == ProductType.single.toString() && product.salePrice > 0.0)
-                        Padding(
-                          padding: const EdgeInsets.only(left: HkSizes.sm),
-                          child: Text(
-                            product.price.toString(),
-                            style: Theme.of(context).textTheme.bodyMedium!.apply(decoration: TextDecoration.lineThrough),
+            /// Product Details
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: HkSizes.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  HkProductTitleText(title: product.title, smallSize: true),
+                  const SizedBox(height: HkSizes.spaceBtwItems / 2),
+                  HkBrandTitleWithVerifyIcon(title: product.title ?? ''),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: HkSizes.spaceBtwItems / 2),
+
+            /// Price and Add to Cart
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: HkSizes.sm, vertical: HkSizes.xs),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (product.productType == ProductType.single.toString() && product.price > 0)
+                          Text(
+                            product.price.toStringAsFixed(2),
+                            style: Theme.of(context).textTheme.bodyMedium!.copyWith(decoration: TextDecoration.lineThrough),
                           ),
-                        ),
-
-                      /// Price, show sale price as main price if sale exist
-                      Padding(
-                        padding: const EdgeInsets.only(left: HkSizes.sm),
-                        child: HkProductPriceText(price: controller.getProductPrice(product)),
-                      ),
-                    ],
+                        HkProductPriceText(price: controller.getProductPrice(product)),
+                      ],
+                    ),
                   ),
-                ),
-
-                /// Add to Cart
-                ProductCardAddToCartButton(product: product)
-              ],
-            )
+                  ProductCardAddToCartButton(product: product),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 }
-
-
-
-

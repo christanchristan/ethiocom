@@ -4,49 +4,61 @@ import 'package:get/get.dart';
 import 'package:flutter/services.dart';
 import 'package:shopping_store/utils/helpers/helper_functions.dart';
 
-
-/// Manages the network connectivity status and provides methods to check and handle connectivity changes.
+/// Manages network connectivity and provides methods to check online status.
 class NetworkManager extends GetxController {
   static NetworkManager get instance => Get.find();
 
   final Connectivity _connectivity = Connectivity();
   late StreamSubscription<ConnectivityResult> _connectivitySubscription;
-  final Rx<ConnectivityResult> _connectionStatus = ConnectivityResult.none.obs;
 
-  /// Initialize the network manager and set up a stream to continually check the connection status.
+  /// Observable connection status
+  final Rx<ConnectivityResult> connectionStatus = ConnectivityResult.none.obs;
+
   @override
   void onInit() {
     super.onInit();
-    _connectivitySubscription = _connectivity.onConnectivityChanged.listen(_updateConnectionStatus);
+
+    // Subscribe to connectivity changes
+    _connectivitySubscription =
+        _connectivity.onConnectivityChanged.listen(_updateConnectionStatus);
+
+    // Initial check
+    _initConnectivity();
   }
 
-  /// Update the connection status based on changes in connectivity and show a relevant popup for no internet connection.
-  Future<void> _updateConnectionStatus(ConnectivityResult result) async {
-    _connectionStatus.value = result;
-    if (_connectionStatus.value == ConnectivityResult.none) {
-       HkHelperFunctions.warningSnackBar(title: 'No Internet Connection');
+  /// Initial connectivity check
+  Future<void> _initConnectivity() async {
+    try {
+      final result = await _connectivity.checkConnectivity();
+      _updateConnectionStatus(result); // pass single ConnectivityResult
+    } on PlatformException catch (e) {
+      HkHelperFunctions.warningSnackBar(
+          title: 'Failed to check connectivity: ${e.message}');
     }
   }
 
-  /// Check the internet connection status.
-  /// Returns `true` if connected, `false` otherwise.
+  /// Updates the connection status and shows a warning if no internet
+  void _updateConnectionStatus(ConnectivityResult result) {
+    connectionStatus.value = result;
+
+    if (result == ConnectivityResult.none) {
+      HkHelperFunctions.warningSnackBar(title: 'No Internet Connection');
+    }
+  }
+
+  /// Returns true if device is connected to any network
   Future<bool> isConnected() async {
     try {
       final result = await _connectivity.checkConnectivity();
-      if (result == ConnectivityResult.none) {
-        return false;
-      } else {
-        return true;
-      }
-    } on PlatformException catch (_) {
+      return result != ConnectivityResult.none;
+    } on PlatformException {
       return false;
     }
   }
 
-  /// Dispose or close the active connectivity stream.
   @override
   void onClose() {
-    super.onClose();
     _connectivitySubscription.cancel();
+    super.onClose();
   }
 }

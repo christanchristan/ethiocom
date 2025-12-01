@@ -1,193 +1,132 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/services.dart';
+import 'dart:convert';
 import 'package:get/get.dart';
-import 'package:shopping_store/data/services/firebase_storage_services.dart';
+import 'package:http/http.dart' as http;
 
 import '../../features/shop/models/product_model.dart';
-import '../../utils/constants/enums.dart';
-import '../../utils/exceptions/firebase_exceptions.dart';
-import '../../utils/exceptions/format_exceptions.dart';
-import '../../utils/exceptions/platform_exceptions.dart';
 
 class ProductRepository extends GetxController {
   static ProductRepository get instance => Get.find();
 
-  /// Variables
-  final _db = FirebaseFirestore.instance;
+  final String baseUrl = 'http://192.168.0.101:8000/api/core/products';
 
-  /// Get Limited Featured Products
+  /// Get Limited Featured Products (Python API)
   Future<List<ProductModel>> getFeaturedProducts() async {
     try {
-      final snapshot = await _db.collection('Products').where('IsFeatured', isEqualTo: true).limit(4).get();
-      return snapshot.docs.map((e) => ProductModel.fromSnapshot(e)).toList();
-    } on FirebaseException catch (e) {
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch (_) {
-      throw const HkFormatException();
-    } on PlatformException catch (e) {
-      throw HkPlatformException(e.code).message;
+      final response = await http.get(
+        Uri.parse('$baseUrl/featured/'),
+        headers: {
+          'accept': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        return data.map((json) => ProductModel.fromJson(json)).toList();
+      } else {
+        throw 'Failed to fetch featured products. Status code: ${response.statusCode}';
+      }
     } catch (e) {
-      throw 'Something went wrong. Please try again';
+      throw 'Error fetching featured products: $e';
     }
   }
 
-  /// Get All Featured Products
-  Future<List<ProductModel>> getAllFeaturedProducts() async {
-    try {
-      final snapshot = await _db.collection('Products').where('IsFeatured', isEqualTo: true).get();
-      return snapshot.docs.map((e) => ProductModel.fromSnapshot(e)).toList();
-    } on FirebaseException catch (e) {
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch (_) {
-      throw const HkFormatException();
-    } on PlatformException catch (e) {
-      throw HkPlatformException(e.code).message;
-    } catch (e) {
-      throw 'Something went wrong. Please try again';
-    }
-  }
-
-  /// Get products using query
-  Future<List<ProductModel>> fetchProductsByQuery(Query query) async {
-    try {
-      final querySnapshot = await query.get();
-      final List<ProductModel> productList = querySnapshot.docs.map((doc) => ProductModel.fromQuerySnapshot(doc)).toList();
-      return productList;
-    } on FirebaseException catch (e) {
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch (_) {
-      throw const HkFormatException();
-    } on PlatformException catch (e) {
-      throw HkPlatformException(e.code).message;
-    } catch (e) {
-      throw 'Something went wrong. Please try again';
-    }
-  }
-
-  /// Get Products For Brand Products
-  Future<List<ProductModel>> getProductsForBrand({required String brandId, int limit = -1}) async {
-    try {
-      final querySnapshot = limit == -1
-          ? await _db.collection("Products").where("Brand.Id", isEqualTo: brandId).get()
-          : await _db.collection("Products").where("Brand.Id", isEqualTo: brandId).limit(limit).get();
-
-      final products = querySnapshot.docs.map((product) => ProductModel.fromSnapshot(product)).toList();
-
-      return products;
-    } on FirebaseException catch (e) {
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch (_) {
-      throw const HkFormatException();
-    } on PlatformException catch (e) {
-      throw HkPlatformException(e.code).message;
-    } catch (e) {
-      throw 'Something went wrong. Please try again';
-    }
-  }
-
-  /// Get Product based on Category
+  /// Get Product based on Category (Python API)
   Future<List<ProductModel>> getProductsForCategory({required String categoryId, int limit = 4}) async {
     try {
-      QuerySnapshot productCategoryQuery = limit == -1
-          ? await _db.collection("ProductCategory").where("CategoryId", isEqualTo: categoryId).get()
-          : await _db.collection("ProductCategory").where("CategoryId", isEqualTo: categoryId).limit(limit).get();
+      final response = await http.get(
+        Uri.parse('http://192.168.0.101:8000/api/core/categories/$categoryId/products/'),
+        headers: {
+          'accept': 'application/json',
+        },
+      );
 
-      List<String> productIds = productCategoryQuery.docs.map((doc) => doc['ProductId'] as String).toList();
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
 
-      final productsQuery = await _db.collection("Products").where(FieldPath.documentId,whereIn: productIds).get();
+        // Apply limit only on client side (only if limit != -1)
+        final limitedData = (limit == -1) ? data : data.take(limit).toList();
 
-      List<ProductModel> products = productsQuery.docs.map((doc) => ProductModel.fromSnapshot(doc)).toList();
-
-      return products;
-
-    } on FirebaseException catch (e) {
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch (_) {
-      throw const HkFormatException();
-    } on PlatformException catch (e) {
-      throw HkPlatformException(e.code).message;
+        return limitedData.map((json) => ProductModel.fromJson(json)).toList();
+      } else {
+        throw 'Failed to fetch category products. Status code: ${response.statusCode}';
+      }
     } catch (e) {
-      throw 'Something went wrong. Please try again';
+      throw 'Error fetching category products: $e';
     }
   }
+
+
+
+
+
+
+
+
+
+
+
 
   /// Get products using query
   Future<List<ProductModel>> getFavouriteProducts(List<String> productIds) async {
     try {
-      
-      final snapshot = await _db.collection("Products").where(FieldPath.documentId, whereIn: productIds).get();
-      return snapshot.docs.map((e) => ProductModel.fromSnapshot(e),).toList();
+      final response = await http.get(
+        Uri.parse('$baseUrl/'),
+        headers: {
+          'accept': 'application/json',
+        },
+      );
 
-    } on FirebaseException catch (e) {
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch (_) {
-      throw const HkFormatException();
-    } on PlatformException catch (e) {
-      throw HkPlatformException(e.code).message;
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        return data.map((json) => ProductModel.fromJson(json)).toList();
+      } else {
+        throw 'Failed to fetch products. Status code: ${response.statusCode}';
+      }
     } catch (e) {
-      throw 'Something went wrong. Please try again';
+      throw 'Error fetching products: $e';
     }
   }
 
-  /// Upload dummy data to the cloud Firestore
-  Future<void> uploadDummyProducts(List<ProductModel> products) async {
+
+
+
+  /// Get All Products (optional)
+  Future<List<ProductModel>> getAllProducts() async {
     try {
-      final storage = Get.put(HkFirebaseStorageService());
+      final response = await http.get(
+        Uri.parse('$baseUrl/'),
+        headers: {
+          'accept': 'application/json',
+        },
+      );
 
-      // long through each product
-      for (var product in products) {
-        // Get image data  link from locale assets
-        final thumbnail = await storage.getImageDataFromAssets(product.thumbnail);
-
-        // upload image and get url
-        final url = await storage.uploadImageData('Products/Images', thumbnail, product.thumbnail.toString());
-
-        // Assign url to product.thumbnail attribute
-        product.thumbnail = url;
-
-        // product list of images
-        if (product.images != null && product.images!.isNotEmpty) {
-          List<String> imagesUrl = [];
-          for (var image in product.images!) {
-            // Get image data link from assets
-            final assetImage = await storage.getImageDataFromAssets(image);
-
-            // Upload image and get its url
-            final url = await storage.uploadImageData('Products/Images', assetImage, image);
-
-            // Assign Url to attribute
-            imagesUrl.add(url);
-          }
-          // Clear all old assets urls
-          product.images!.clear();
-
-          // add actual network urls
-          product.images!.addAll(imagesUrl);
-        }
-
-        if (product.productType == ProductType.variable.toString()) {
-          for (var variation in product.productVariations!) {
-            // get image data link from asset
-            final assetImage = await storage.getImageDataFromAssets(variation.image);
-
-            // upload  image and get url
-            final url = await storage.uploadImageData('Products/Images', assetImage, variation.image);
-
-            // Assign url to variation.image
-            variation.image = url;
-          }
-        }
-        // Store product in Firestore
-        await _db.collection("Products").doc(product.id).set(product.toJson());
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        return data.map((json) => ProductModel.fromJson(json)).toList();
+      } else {
+        throw 'Failed to fetch products. Status code: ${response.statusCode}';
       }
-    } on FirebaseException catch (e) {
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch (_) {
-      throw const HkFormatException();
-    } on PlatformException catch (e) {
-      throw HkPlatformException(e.code).message;
     } catch (e) {
-      throw 'Something went wrong. Please try again';
+      throw 'Error fetching products: $e';
+    }
+  }
+
+  /// Get product by ID
+  Future<ProductModel?> getProductById(String pid) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/$pid/'),
+        headers: {'accept': 'application/json'},
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return ProductModel.fromJson(data);
+      } else {
+        return null;
+      }
+    } catch (e) {
+      throw 'Error fetching product: $e';
     }
   }
 }

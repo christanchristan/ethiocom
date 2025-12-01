@@ -14,7 +14,6 @@ class HkRoundedImage extends StatelessWidget {
     this.backgroundColor,
     this.fit = BoxFit.contain,
     this.padding,
-    this.isNetworkImage = false,
     this.onPressed,
     this.borderRadius = HkSizes.md,
   });
@@ -26,9 +25,11 @@ class HkRoundedImage extends StatelessWidget {
   final Color? backgroundColor;
   final BoxFit? fit;
   final EdgeInsetsGeometry? padding;
-  final bool isNetworkImage;
   final VoidCallback? onPressed;
   final double borderRadius;
+
+  bool get isNetwork =>
+      imageUrl.startsWith('http') || imageUrl.startsWith('https');
 
   @override
   Widget build(BuildContext context) {
@@ -38,22 +39,32 @@ class HkRoundedImage extends StatelessWidget {
         width: width,
         height: height,
         padding: padding,
-        decoration: BoxDecoration(border: border, color: backgroundColor, borderRadius: BorderRadius.circular(borderRadius)),
+        decoration: BoxDecoration(
+          border: border,
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(borderRadius),
+        ),
         child: ClipRRect(
-            borderRadius: applyImageRadius ? BorderRadius.circular(borderRadius) : BorderRadius.zero,
-            child: isNetworkImage
-                ? CachedNetworkImage(
-                    fit: fit,
-                    imageUrl: imageUrl,
-                    progressIndicatorBuilder: (context, url, progress) {
-                      return HkShimmerEffect(width: width ?? double.infinity, height: height ?? 158);
-                    },
-                    errorWidget: (context, url, error) => const Icon(Icons.error),
-                  )
-                : Image(
-                    image: AssetImage(imageUrl) as ImageProvider,
-                    fit: fit,
-                  )),
+          borderRadius: applyImageRadius
+              ? BorderRadius.circular(borderRadius)
+              : BorderRadius.zero,
+          child: isNetwork
+              ? CachedNetworkImage(
+                  fit: fit,
+                  imageUrl: imageUrl,
+                  progressIndicatorBuilder: (context, url, progress) =>
+                      HkShimmerEffect(
+                    width: width ?? double.infinity,
+                    height: height ?? 158,
+                  ),
+                  errorWidget: (context, url, error) =>
+                      const Icon(Icons.error),
+                )
+              : Image.asset(
+                  imageUrl,
+                  fit: fit,
+                ),
+        ),
       ),
     );
   }

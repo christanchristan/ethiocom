@@ -1,106 +1,96 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'package:shopping_store/features/shop/models/product_attribute_model.dart';
 import 'package:shopping_store/features/shop/models/product_variation_model.dart';
 
-import 'brand_model.dart';
-
 class ProductModel {
-  String id;
-  int stock;
-  String? sku;
-  double price;
+  String pid; // matches API field
   String title;
-  DateTime? date;
-  double salePrice;
-  String thumbnail;
-  bool? isFeatured;
-  BrandModel? brand;
   String? description;
-  String? categoryId;
-  List<String>? images;
-  String productType;
+  double price;
+  double? salePrice;
+  int? category; // API gives integer
+  int? vendor;
+  String productStatus;
+  bool featured;
+  List<String> pImages;
+  List<dynamic> reviews;
+  double? averageRating;
+  String productType; // Optional, keep for internal logic
   List<ProductAttributeModel>? productAttributes;
   List<ProductVariationModel>? productVariations;
 
-  ProductModel(
-      {required this.id,
-      required this.title,
-      required this.stock,
-      required this.price,
-      required this.thumbnail,
-      required this.productType,
-      this.sku,
-      this.brand,
-      //this.date,
-      this.images,
-      this.salePrice = 0.0,
-      this.isFeatured,
-      this.productVariations,
-      this.description,
-      this.productAttributes,
-      this.categoryId});
+  ProductModel({
+    required this.pid,
+    required this.title,
+    this.description,
+    required this.price,
+    this.salePrice,
+    this.category,
+    this.vendor,
+    required this.productStatus,
+    required this.featured,
+    required this.pImages,
+    required this.reviews,
+    this.productAttributes,
+    this. productVariations,
+    this.averageRating,
+    this.productType = 'single',
+  });
 
-  static ProductModel empty() => ProductModel(id: '', title: '', stock: 0, price: 0, thumbnail: '', productType: '');
+  // Factory constructor to create ProductModel from JSON
+  factory ProductModel.fromJson(Map<String, dynamic> json) {
+    return ProductModel(
+      pid: json['pid'] ?? '',
+      title: json['title'] ?? '',
+      description: json['description'],
+      price: double.tryParse(json['price']?.toString() ?? '0.0') ?? 0.0,
+      salePrice: double.tryParse(json['sale_price']?.toString() ?? '0.0') ?? 0.0,
+      category: json['category'],
+      vendor: json['vendor'],
+      productStatus: json['product_status'] ?? '',
+      featured: json['featured'] ?? false,
+      pImages: json['p_images'] != null
+    ? List<String>.from(json['p_images'])
+    : [],
+      reviews: json['reviews'] ?? [],
+      averageRating: json['average_rating'] != null
+          ? double.tryParse(json['average_rating'].toString())
+          : null,
+      productType: json['product_type'] ?? 'single',
+     
+      
+    );
+  }
 
+  // Convert to JSON (optional, if needed for POST/PUT)
   Map<String, dynamic> toJson() {
     return {
-      'SKU': sku,
-      'Title': title,
-      'Stock': stock,
-      'Price': price,
-      'Images': images ?? [],
-      'Thumbnail': thumbnail,
-      'SalePrice': salePrice,
-      'IsFeatured': isFeatured,
-      'CategoryId': categoryId,
-      'Brand': brand!.toJson(),
-      'Description': description,
-      'ProductType': productType,
-      'ProductAttributes': productAttributes != null ? productAttributes!.map((e) => e.toJson()).toList() : [],
-      'ProductVariations': productVariations != null ? productVariations!.map((e) => e.toJson()).toList() : []
+      'pid': pid,
+      'title': title,
+      'description': description,
+      'price': price,
+      'sale_price': salePrice,
+      'category': category,
+      'vendor': vendor,
+      'product_status': productStatus,
+      'featured': featured,
+      'p_images': pImages,
+      'reviews': reviews,
+      'average_rating': averageRating,
+      'product_type': productType,
     };
   }
 
-  factory ProductModel.fromSnapshot(DocumentSnapshot<Map<String, dynamic>> document) {
-    if (document.data()!.isEmpty && document.data() == null) return ProductModel.empty();
-
-    final data = document.data()!;
+  // Empty product placeholder
+  static ProductModel empty() {
     return ProductModel(
-        id: document.id,
-        title: data['Title'] ?? '',
-        stock: data['Stock'] ?? 0,
-        price: double.parse((data['Price'] ?? 0.0).toString()),
-        thumbnail: data['Thumbnail'] ?? '',
-        productType: data['ProductType'] ?? '',
-        sku: data['SKU'] ?? '',
-        salePrice: double.parse((data['SalePrice'] ?? 0.0).toString()),
-        isFeatured: data['IsFeatured'] ?? false,
-        brand: BrandModel.fromJson(data['Brand']),
-        description: data['Description'] ?? '',
-        categoryId: data['CategoryId'] ?? '',
-        images: data['Images'] != null ? List<String>.from(data['Images']) : [],
-        productAttributes: (data['ProductAttributes'] as List<dynamic>).map((e) => ProductAttributeModel.fromJson(e)).toList(),
-        productVariations: (data['ProductVariations'] as List<dynamic>).map((e) => ProductVariationModel.fromJson(e)).toList());
-  }
-
-  // Map json-oriented document snapshot from firebase to model
-  factory ProductModel.fromQuerySnapshot(QueryDocumentSnapshot<Object?> document) {
-    final data = document.data()! as Map<String, dynamic>;
-    return ProductModel(
-        id: document.id,
-        title: data['Title'] ?? '',
-        stock: data['Stock'] ?? 0,
-        price: double.parse((data['Price'] ?? 0.0).toString()),
-        thumbnail: data['Thumbnail'] ?? '',
-        productType: data['ProductType'] ?? '',
-        sku: data['SKU'] ?? '',
-        salePrice: double.parse((data['SalePrice'] ?? 0.0).toString()),
-        isFeatured: data['IsFeatured'] ?? false,
-        brand: BrandModel.fromJson(data['Brand']),
-        description: data['Description'] ?? '',
-        categoryId: data['CategoryId'] ?? '',
-        images: data['Images'] != null ? List<String>.from(data['Images']) : [],
-        productAttributes: (data['ProductAttributes'] as List<dynamic>).map((e) => ProductAttributeModel.fromJson(e)).toList(),
-        productVariations: (data['ProductVariations'] as List<dynamic>).map((e) => ProductVariationModel.fromJson(e)).toList());
+      pid: '',
+      title: '',
+      price: 0.0,
+      productStatus: '',
+      featured: false,
+      pImages: [],
+      reviews: [],
+    );
   }
 }

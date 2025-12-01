@@ -27,12 +27,12 @@ class ProductCardAddToCartButton extends StatelessWidget {
           final cartItem = cartController.convertToCartItem(product, 1);
           cartController.addOneToCart(cartItem);
         } else {
-          Get.to(() => ProductDetailsScreen(product: product));
+        
         }
         // Else add product to the cart
       },
       child: Obx(() {
-        final productQuantityInCart = cartController.getProductQuantityInCart(product.id);
+        final productQuantityInCart = cartController.getProductQuantityInCart(product.pid);
         return Container(
           decoration: BoxDecoration(
             color: productQuantityInCart > 0 ? HkColors.primary : HkColors.dark,

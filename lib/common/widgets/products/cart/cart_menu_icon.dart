@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:shopping_store/features/shop/screens/checkout/checkout.dart';
 import 'package:shopping_store/features/shop/controllers/product/cart_controller.dart';
 import 'package:shopping_store/features/shop/screens/cart/cart.dart';
+import 'package:shopping_store/features/shop/screens/wishlist/wishlist.dart';
 import 'package:shopping_store/utils/helpers/helper_functions.dart';
+
 
 import '../../../../utils/constants/colors.dart';
 
@@ -20,7 +23,7 @@ class HkCartCounterIcon extends StatelessWidget {
     return Stack(
       children: [
         IconButton(
-          onPressed: () => Get.to(() => const CartScreen()),
+          onPressed: () => Get.to(() => const FavouriteScreen()),
           icon: const Icon(Iconsax.shopping_bag),
           color: iconColor ?? (dark ? HkColors.light : HkColors.dark),
         ),

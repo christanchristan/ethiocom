@@ -27,34 +27,42 @@ class UserAddressScreen extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineSmall,
         ),
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(HkSizes.defaultSpace),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(HkSizes.defaultSpace).add(
+            const EdgeInsets.only(bottom: 40),
+          ),
           child: Obx(
             () => FutureBuilder(
               key: Key(controller.refreshData.value.toString()),
-                future: controller.getAllUserAddresses(),
-                builder: (context, snapshot) {
-                  /// Handle loader, no record, error message
-                  const emptyWidget = HkAnimationLoader(
-                    text: 'Whoops! Address is not available...',
-                    animation: HkImages.pencilAnimation,
-                    showAction: false,
-                  );
-                  final widget = HkCloudHelperFunctions.checkMultiRecordState(snapshot: snapshot,nothingFound: emptyWidget);
-                  if (widget != null) return widget;
+              future: controller.getAllUserAddresses(),
+              builder: (context, snapshot) {
+                /// Handle loader, no record, error message
+                const emptyWidget = HkAnimationLoader(
+                  text: 'Whoops! Address is not available...',
+                  animation: HkImages.pencilAnimation,
+                  showAction: false,
+                );
+                final widget = HkCloudHelperFunctions.checkMultiRecordState(
+                  snapshot: snapshot,
+                  nothingFound: emptyWidget,
+                );
+                if (widget != null) return widget;
 
-                  /// Record Found
-                  final addresses = snapshot.data!;
+                /// Record Found
+                final addresses = snapshot.data!;
 
-                  return ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: addresses.length,
-                      itemBuilder: (context, index) => HkSingleAddress(
-                            address: addresses[index],
-                        onTap: () => controller.selectAddress(addresses[index]),
-                          ));
-                }),
+                return ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: addresses.length,
+                  itemBuilder: (context, index) => HkSingleAddress(
+                    address: addresses[index],
+                    onTap: () => controller.selectAddress(addresses[index]),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

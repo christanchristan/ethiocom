@@ -1,10 +1,6 @@
-
-
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 import '../../../utils/formatters/formatter.dart';
 
-class UserModel{
+class UserModel {
   // keep final which do not want to update
   final String id;
   String firstName;
@@ -13,6 +9,8 @@ class UserModel{
   final String email;
   String phoneNumber;
   String profilePicture;
+   String password;
+  
 
   UserModel({
     required this.id,
@@ -21,7 +19,10 @@ class UserModel{
     required this.username,
     required this.email,
     required this.phoneNumber,
+     required this.password,
     required this.profilePicture,
+   
+   
   });
 
   /// Helper Function to get the full name
@@ -31,13 +32,13 @@ class UserModel{
   String get formattedPhoneNo => HkFormatter.formatPhoneNumber(phoneNumber);
 
   /// Static function to split full name into first name and last name
-  static List<String> nameParts(fullName) => fullName.split(" ");
+  static List<String> nameParts(String fullName) => fullName.split(" ");
 
   /// static function to generate a username from full name
-  static String generateUsername(fullName) {
+  static String generateUsername(String fullName) {
     List<String> nameParts = fullName.split(" ");
     String firstName = nameParts[0].toLowerCase();
-    String lastName = nameParts.length  > 1 ? nameParts[1].toLowerCase() : "";
+    String lastName = nameParts.length > 1 ? nameParts[1].toLowerCase() : "";
 
     String camelCaseUsername = "$firstName$lastName";
     String usernameWithPrefix = "hk_$camelCaseUsername";
@@ -46,34 +47,46 @@ class UserModel{
   }
 
   /// static function to create an empty user model
-  static UserModel empty() => UserModel(id: "", firstName: "", lastName: "", username: "", email: "", phoneNumber: "", profilePicture: "");
+  static UserModel empty() => UserModel(
+        id: "",
+        firstName: "",
+        lastName: "",
+        username: "",
+        email: "",
+        phoneNumber: "",
+        password: "",
+        profilePicture: "",
+      );
 
-  Map<String, dynamic> toJson(){
+  /// Convert UserModel to JSON
+  Map<String, dynamic> toJson() {
     return {
-      'FirstName' : firstName,
-      'LastName' : lastName,
-      'Username' : username,
-      'Email' : email,
-      'PhoneNumber' : phoneNumber,
-      'ProfilePicture' : profilePicture
+      'Id': id,
+      'FirstName': firstName,
+      'LastName': lastName,
+      'Username': username,
+      'Email': email,
+      'PhoneNumber': phoneNumber,
+      'ProfilePicture': profilePicture,
     };
   }
 
-  factory UserModel.fromSnapshot(DocumentSnapshot<Map<String, dynamic>> document){
-    if(document.data() != null){
-      final data = document.data()!;
-      return UserModel(
-          id: document.id,
-          firstName: data['FirstName'] ?? '',
-          lastName: data['LastName'] ?? '',
-          username: data['Username'] ?? '',
-          email: data['Email'] ?? '',
-          phoneNumber: data['PhoneNumber'] ?? '',
-          profilePicture: data['ProfilePicture'] ?? ''
-      );
-    }else{
-      return UserModel.empty();
-    }
+  /// Create UserModel from JSON
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    return UserModel(
+      id: json['Id'] ?? '',
+      firstName: json['FirstName'] ?? '',
+      lastName: json['LastName'] ?? '',
+      username: json['Username'] ?? '',
+      email: json['Email'] ?? '',
+      password: json['Email'] ?? '',
+      phoneNumber: json['PhoneNumber'] ?? '',
+      profilePicture: json['ProfilePicture'] ?? '',
+    );
   }
 
+  @override
+  String toString() {
+    return 'User: $fullName, Email: $email, Phone: $phoneNumber';
+  }
 }

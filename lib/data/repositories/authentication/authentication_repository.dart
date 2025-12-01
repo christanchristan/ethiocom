@@ -1,240 +1,143 @@
-
-
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:shopping_store/data/repositories/user/user_repository.dart';
 import 'package:shopping_store/features/authentication/screens/login/login.dart';
 import 'package:shopping_store/features/authentication/screens/onboarding/onboarding.dart';
 import 'package:shopping_store/features/authentication/screens/signup/verify_email.dart';
+import 'package:shopping_store/features/shop/screens/home/home%20copy.dart';
 import 'package:shopping_store/navigation_menu.dart';
-import 'package:shopping_store/utils/exceptions/firebase_exceptions.dart';
-import 'package:shopping_store/utils/exceptions/format_exceptions.dart';
-import 'package:shopping_store/utils/exceptions/platform_exceptions.dart';
 import 'package:shopping_store/utils/local_storage/storage_utility.dart';
 
-import '../../../utils/exceptions/firebase_auth_exceptions.dart';
-
-class AuthenticationRepository extends GetxController{
+class AuthenticationRepository extends GetxController {
   static AuthenticationRepository get instance => Get.find();
 
-  /// Variables
-  final deviceStorage = GetStorage();
-  final _auth = FirebaseAuth.instance;
+  /// Late initialization for GetStorage
+  late final GetStorage deviceStorage;
 
-  User? get authUser => _auth.currentUser;
-
+  /// Reactive variable for current user email
+  RxString? _currentUserEmail;
+  String? get currentUserEmail => _currentUserEmail?.value;
 
   /// Called from main.dart on app launch
   @override
+  void onInit() {
+    super.onInit();
+    deviceStorage = GetStorage(); // ✅ Safe initialization
+  }
+
+  @override
   void onReady() {
-    // Remove the splash screen
-    FlutterNativeSplash.remove();
-    // Redirect to the appropriate screen
+    FlutterNativeSplash.remove(); // Remove splash screen
     screenRedirect();
   }
 
+  /// Redirect to appropriate screen based on login and verification
+  Future<void> screenRedirect() async {
+    final email = deviceStorage.read('current_user_email');
+    final verified = deviceStorage.read('email_verified') ?? false;
 
+    if (email != null) {
+      _currentUserEmail = email.obs;
 
-
-  /// Function to show relevant screen
-  screenRedirect() async{
-    final user = _auth.currentUser;
-    if(user != null){
-      // if user is logged in
-      if(user.emailVerified){
-
-        // Initialize user specific storage
-        await HkLocalStorage.init(user.uid);
-        
-        // if user email is verified , navigate to navigation menu
+      if (verified) {
+        await HkLocalStorage.init(email);
         Get.offAll(() => const NavigationMenu());
-
-      }else{
-        // if user's email is not verified, navigate to the verify email screen
-        Get.offAll(() => VerifyEmailScreen(email: user.email,));
+      } else {
+        Get.offAll(() => VerifyEmailScreen(email: email));
       }
-    }else{
-      // Local Storage
-      deviceStorage.writeIfNull('IsFistTime', true);
-
-      deviceStorage.read('IsFirstTime') != true ? Get.offAll(() => const LoginScreen()) : Get.offAll(() => const OnBoardingScreen());
-    }
-
-
-  }
-
-
-  /*---------- Email & Password Sign-in --------------------------------*/
-
-  /// [Email Authentication] - Sign In
-  Future<UserCredential> loginWithEmailAndPassword(String email, String password) async{
-    try{
-      return await _auth.signInWithEmailAndPassword(email: email, password: password);
-    }on FirebaseAuthException catch(e){
-      throw HkFirebaseAuthException(e.code).message;
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
+    } else {
+      deviceStorage.writeIfNull('IsFirstTime', true);
+      deviceStorage.read('IsFirstTime') != true
+          ? Get.offAll(() => const NavigationMenu())
+          : Get.offAll(() => const OnBoardingScreen());
     }
   }
 
-  /// [EmailAuthentication] - REGISTER
-  Future<UserCredential> registerWithEmailAndPassword(String email, String password) async{
-    try{
-      return await _auth.createUserWithEmailAndPassword(email: email, password: password);
-    } on FirebaseAuthException catch(e){
-      throw HkFirebaseAuthException(e.code).message;
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
+  /*---------- Email & Password Authentication ----------*/
+
+  /// Register a new user
+  Future<void> registerWithEmailAndPassword(String email, String password) async {
+    final users = deviceStorage.read('users') ?? {};
+    if (users.containsKey(email)) {
+      throw 'Email already registered';
+    }
+    users[email] = {
+      'password': password,
+      'email_verified': false,
+    };
+    deviceStorage.write('users', users);
+    deviceStorage.write('current_user_email', email);
+    _currentUserEmail = email.obs;
+  }
+
+  /// Login existing user
+  Future<void> loginWithEmailAndPassword(String email, String password) async {
+    final users = deviceStorage.read('users') ?? {};
+    if (!users.containsKey(email) || users[email]['password'] != password) {
+      throw 'Invalid email or password';
+    }
+
+    deviceStorage.write('current_user_email', email);
+    _currentUserEmail = email.obs; 
+    final savedEmail = deviceStorage.read('current_user_email');
+   print('Saved email in local storage: $savedEmail'); // Should print: nathanael@example.com
+  }
+
+  /// Mark email as verified
+  Future<void> sendEmailVerification() async {
+    final email = currentUserEmail;
+    if (email == null) throw 'No email is varified';
+
+    final users = deviceStorage.read('users') ?? {};
+    if (users.containsKey(email)) {
+      users[email]['email_verified'] = true;
+      deviceStorage.write('users', users);
+      deviceStorage.write('email_verified', true);
     }
   }
 
-  /// [ReAuthenticate] - ReAuthenticate User
-  Future<void> reAuthenticateWithEmailAndPassword(String email, String password) async{
-    try{
-      // Create a credential
-      AuthCredential credential = EmailAuthProvider.credential(email: email, password: password);
+  /// Reset password
+  Future<void> sendPasswordResetEmail(String email, String newPassword) async {
+    final users = deviceStorage.read('users') ?? {};
+    if (!users.containsKey(email)) throw 'Email not registered';
 
-      // ReAuthenticate
-      await _auth.currentUser!.reauthenticateWithCredential(credential);
-
-    }on FirebaseAuthException catch(e){
-      throw HkFirebaseAuthException(e.code).message;
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
-    }
+    users[email]['password'] = newPassword;
+    deviceStorage.write('users', users);
   }
 
-  /// [Email Verification] - Mail Verification
-  Future<void> sendEmailVerification() async{
-    try{
-      await _auth.currentUser!.sendEmailVerification();
-    } on FirebaseAuthException catch(e){
-      throw HkFirebaseAuthException(e.code).message;
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
-    }
+  /// Logout user
+  Future<void> logout() async {
+    deviceStorage.remove('current_user_email');
+    deviceStorage.remove('email_verified');
+    _currentUserEmail = null;
+    Get.offAll(() => const LoginScreen());
   }
 
-  /// [Email Verification] - Forget Password
-  Future<void> sendPasswordResetEmail(String email) async{
-    try{
-      await _auth.sendPasswordResetEmail(email: email);
-    } on FirebaseAuthException catch(e){
-      throw HkFirebaseAuthException(e.code).message;
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
-    }
+  /// Delete user account
+  Future<void> deleteUserAccount() async {
+    final email = currentUserEmail;
+    if (email == null) return;
+
+    final users = deviceStorage.read('users') ?? {};
+    users.remove(email);
+    deviceStorage.write('users', users);
+
+    logout();
   }
 
+  /*---------- Additional Helper Methods ----------*/
 
-  /*---------- Federated identity & social Sign-in --------------------------------*/
-
-  /// [GoogleAuthentication] - GOOGLE
-  Future<UserCredential?> signInWithGoogle() async{
-    try{
-      // Trigger the authentication flow
-      final GoogleSignInAccount? userAccount = await GoogleSignIn().signIn();
-
-      // Obtain the authentication details from the request
-      final GoogleSignInAuthentication? googleAuth = await userAccount?.authentication;
-
-      // Create a credential
-      final  OAuthCredential credential = GoogleAuthProvider.credential(
-          accessToken: googleAuth?.accessToken,
-          idToken: googleAuth?.idToken);
-
-      // Once the signed in, return the user credential
-      return await _auth.signInWithCredential(credential);
-
-    } on FirebaseAuthException catch(e){
-      throw HkFirebaseAuthException(e.code).message;
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      if(kDebugMode) print('Something went wrong: $e');
-      return null;
+  /// Re-authenticate user using email & password
+  Future<bool> reAuthenticateUser(String email, String password) async {
+    final users = deviceStorage.read('users') ?? {};
+    if (!users.containsKey(email) || users[email]['password'] != password) {
+      return false; // Authentication failed
     }
+    _currentUserEmail = email.obs;
+    return true;
   }
 
-
-  /// [FacebookAuthentication] - FACEBOOK
-
-
-/*---------- ./end Federated identity & social Sign-in --------------------------------*/
-
-  /// [Logout User] - Valid for any authentication
-  Future<void> logout() async{
-    try{
-      await GoogleSignIn().signOut();
-      await FirebaseAuth.instance.signOut();
-      Get.offAll(()=> const LoginScreen());
-    } on FirebaseAuthException catch(e){
-      throw HkFirebaseAuthException(e.code).message;
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
-    }
-  }
-
-  /// DELETE USER - Remove user Auth and  Firestore Account
-  Future<void> deleteAccount() async{
-    try{
-      await UserRepository.instance.removeUserRecord(_auth.currentUser!.uid);
-      await _auth.currentUser?.delete();
-    }on FirebaseAuthException catch(e){
-      throw HkFirebaseAuthException(e.code).message;
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
-    }
-  }
+  /// Getter for reactive email (can be used in Rx)
+  RxString? get authUser => _currentUserEmail;
 }

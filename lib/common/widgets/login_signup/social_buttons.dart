@@ -23,7 +23,7 @@ class HkSocialButtons extends StatelessWidget {
               borderRadius: BorderRadius.circular(100)
           ),
           child: IconButton(
-            onPressed: () => controller.googleSignIn(),
+            onPressed: () => LoginController(),
             icon: const Image(
                 width: HkSizes.iconMd,
                 height: HkSizes.iconMd,

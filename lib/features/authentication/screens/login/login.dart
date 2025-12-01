@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shopping_store/features/authentication/screens/login/widgets/login_form.dart';
@@ -14,10 +13,13 @@ class LoginScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return  Scaffold(
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: HkSpacingStyle.paddingWithAppBarHeight,
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          // Add bottom padding to avoid overflow
+          padding: HkSpacingStyle.paddingWithAppBarHeight.add(
+            const EdgeInsets.only(bottom: 40),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -29,14 +31,14 @@ class LoginScreen extends StatelessWidget {
 
               /// Divider
               HkFormDivider(dividerText: HkTexts.orSignInWith.capitalize!),
-              const SizedBox(height: HkSizes.spaceBtwSections,),
+              const SizedBox(height: HkSizes.spaceBtwSections),
 
               /// Footer
-              const HkSocialButtons()
+              const HkSocialButtons(),
             ],
-          )
-        )
-      )
+          ),
+        ),
+      ),
     );
   }
 }

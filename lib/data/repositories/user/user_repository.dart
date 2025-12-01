@@ -1,126 +1,82 @@
-
-
 import 'dart:io';
-
-
-
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shopping_store/data/repositories/authentication/authentication_repository.dart';
-import 'package:shopping_store/utils/exceptions/firebase_exceptions.dart';
-import 'package:shopping_store/utils/exceptions/format_exceptions.dart';
-import 'package:shopping_store/utils/exceptions/platform_exceptions.dart';
-
 import '../../../features/authentication/models/user_model.dart';
 
-class UserRepository extends GetxController{
+class UserRepository extends GetxController {
   static UserRepository get instance => Get.find();
 
+  /// Late initialization for GetStorage
+  late final GetStorage _storage;
 
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  @override
+  void onInit() {
+    super.onInit();
+    _storage = GetStorage(); // ✅ Safe initialization
+  }
 
-
-  /// Function to save user data to Firestore
-  Future<void> saveUserRecord(UserModel user) async{
-    try{
-      await _db.collection("Users").doc(user.id).set(user.toJson());
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
+  /// Save user locally
+  Future<void> saveUserRecord(UserModel user) async {
+    try {
+      _storage.write('user_${user.id}', user.toJson());
+    } catch (e) {
       throw 'Something went wrong. Please try again';
     }
   }
 
-  /// Function to fetch user details based on user ID
-  Future<UserModel> fetchUserDetails() async{
-    try{
-      final documentSnapshot = await _db.collection("Users").doc(AuthenticationRepository.instance.authUser?.uid).get();
-      if(documentSnapshot.exists){
-        return UserModel.fromSnapshot(documentSnapshot);
-      }else{
+  /// Fetch user details
+  Future<UserModel> fetchUserDetails(String userId) async {
+    try {
+      final data = _storage.read('user_$userId');
+      if (data != null) {
+        return UserModel.fromJson(Map<String, dynamic>.from(data));
+      } else {
         return UserModel.empty();
       }
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
+    } catch (e) {
       throw 'Something went wrong. Please try again';
     }
   }
 
-  /// Function to update user data in Firestore
-  Future<void> updateUserDetails(UserModel updatedUser) async{
-    try{
-      await _db.collection("Users").doc(updatedUser.id).update(updatedUser.toJson());
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
+  /// Update entire user data
+  Future<void> updateUserDetails(UserModel updatedUser) async {
+    try {
+      _storage.write('user_${updatedUser.id}', updatedUser.toJson());
+    } catch (e) {
       throw 'Something went wrong. Please try again';
     }
   }
 
-  /// Update any field in specific Users collection
-  Future<void> updateSingleField(Map<String, dynamic> json) async{
-    try{
-      await _db.collection("Users").doc(AuthenticationRepository.instance.authUser!.uid).update(json);
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
+  /// Update specific fields
+  Future<void> updateSingleField(String userId, Map<String, dynamic> fields) async {
+    try {
+      final currentData = _storage.read('user_$userId') ?? {};
+      final updatedData = {...Map<String, dynamic>.from(currentData), ...fields};
+      _storage.write('user_$userId', updatedData);
+    } catch (e) {
       throw 'Something went wrong. Please try again';
     }
   }
 
-  /// Function to remove the user data from Firestore
-  Future<void> removeUserRecord(String userId) async{
-    try{
-      await _db.collection("Users").doc(userId).delete();
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
+  /// Remove user
+  Future<void> removeUserRecord(String userId) async {
+    try {
+      _storage.remove('user_$userId');
+    } catch (e) {
       throw 'Something went wrong. Please try again';
     }
   }
 
-  /// Upload any Image
-  Future<String> uploadImage(String path, XFile image) async{
-    try{
-
-      final ref = FirebaseStorage.instance.ref(path).child(image.name);
-      await ref.putFile(File(image.path));
-      final url = ref.getDownloadURL();
-      return url;
-
-    } on FirebaseException catch(e){
-      throw HkFirebaseException(e.code).message;
-    } on FormatException catch(_){
-      throw const HkFormatException();
-    } on PlatformException catch(e){
-      throw HkPlatformException(e.code).message;
-    } catch(e){
-      throw 'Something went wrong. Please try again';
+  /// Upload image locally (simulate uploading)
+  Future<String> uploadImage(String path, XFile image) async {
+    try {
+      final localPath = '$path/${image.name}';
+      final file = File(image.path);
+      await file.copy(localPath);
+      return localPath; // return local path instead of Firebase URL
+    } catch (e) {
+      throw 'Something went wrong while uploading the image. Please try again';
     }
   }
 }

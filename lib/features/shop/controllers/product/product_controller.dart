@@ -1,122 +1,84 @@
-
-
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:shopping_store/data/dummy_data.dart';
-import 'package:shopping_store/data/repositories/brand/brand_repository.dart';
-import 'package:shopping_store/data/repositories/categories/category_repository.dart';
-import 'package:shopping_store/data/repositories/product_repository.dart';
 import 'package:shopping_store/features/shop/models/product_model.dart';
+import 'package:shopping_store/features/shop/controllers/product/product_controller.dart';
+import 'package:shopping_store/data/repositories/product_repository.dart';
 import 'package:shopping_store/utils/helpers/helper_functions.dart';
-import 'package:shopping_store/utils/logging/logger.dart';
-
-import '../../../../data/repositories/banner/banner_repository.dart';
 import '../../../../utils/constants/enums.dart';
 
-class ProductController extends GetxController{
+class ProductController extends GetxController {
   static ProductController get instance => Get.find();
-
 
   final isLoading = false.obs;
   RxList<ProductModel> featuredProducts = <ProductModel>[].obs;
   final productRepository = Get.put(ProductRepository());
 
-
-
   @override
   void onInit() {
-    fetchFeaturedProducts();
-    // Upload all Products
-   //productRepository.uploadDummyProducts(HkDummyData.products);
-    // Upload Categories
-    //CategoryRepository().uploadDummyData(HkDummyData.categories);
-   // // upload Banners
-    //BannerRepository().uploadDummyBanners(HkDummyData.banners);
-   // // Upload Brands
-    //BrandRepository().uploadDummyBrands(HkDummyData.brands);
-    // Upload Product Category
-    //CategoryRepository().uploadDummyProductCategory(HkDummyData.productCategory);
-    // Upload Brand Category
-    //CategoryRepository().uploadDummyBrandCategory(HkDummyData.brandCategory);
-
     super.onInit();
+    fetchFeaturedProducts();
   }
 
-  void fetchFeaturedProducts() async{
-    try{
-      // show loading
+  /// Fetch limited featured products
+  void fetchFeaturedProducts() async {
+    try {
       isLoading.value = true;
-
-      // Fetch Products
       final products = await productRepository.getFeaturedProducts();
-
-
-      // Assign Products
       featuredProducts.assignAll(products);
-
-    }catch(e){
-      HkHelperFunctions.errorSnackBar(title: 'Oh Snap!', message:  e.toString());
-    }finally{
-      // Stop loading
+    } catch (e) {
+      HkHelperFunctions.errorSnackBar(
+          title: 'Oh Snap!', message: e.toString());
+    } finally {
       isLoading.value = false;
     }
   }
 
-  Future<List<ProductModel>> fetchAllFeaturedProducts() async{
-    try{
-      // Fetch Products
-      final products = await productRepository.getAllFeaturedProducts();
+  /// Fetch all products
+  Future<List<ProductModel>> fetchAllProducts() async {
+    try {
+      final products = await productRepository.getAllProducts();
       return products;
-    }catch(e){
-      HkHelperFunctions.errorSnackBar(title: 'Oh Snap!', message: e.toString());
+    } catch (e) {
+      HkHelperFunctions.errorSnackBar(
+          title: 'Oh Snap!', message: e.toString());
       return [];
     }
   }
 
+  /// -------------------- PRICE FIX ---------------------
+  /// Null-safe handling for salePrice + price
+  String getProductPrice(ProductModel product) {
+    double priceToUse;
 
-  /// get the product price or price range for variations
-   String getProductPrice(ProductModel product){
-    double smallestPrice = double.infinity;
-    double largestPrice = 0.0;
-
-    // If no variation exist, return the simple price or sale price
-    if(product.productType == ProductType.single.toString()){
-      return (product.salePrice > 0.0 ? product.salePrice : product.price).toString();
-    }else{
-      // Calculate smallest and largest  price among variations
-      for(var variation in product.productVariations!){
-        // Determine the price to consider (sale price if available, otherwise regular price)
-        double priceToConsider = variation.salePrice > 0.0 ? variation.salePrice : variation.price;
-
-        if(priceToConsider > largestPrice){
-          largestPrice = priceToConsider;
-        }
-        if(priceToConsider < smallestPrice){
-          smallestPrice = priceToConsider;
-        }
+    if (product.productType == ProductType.single.toString()) {
+      // If sale price exists and > 0 → use it
+      if (product.salePrice != null && product.salePrice! > 0) {
+        priceToUse = product.salePrice!;
+      } 
+      else {
+        priceToUse = product.price; // <-- price is non-null
       }
-      if(smallestPrice.isEqual(largestPrice)){
-        return largestPrice.toStringAsFixed(0);
-      }else{
-        return '${largestPrice.toStringAsFixed(0)} - \$${smallestPrice.toStringAsFixed(0)}';
-      }
+    } else {
+      // Variable products (your original logic)
+      priceToUse = product.price;
     }
-   }
 
-   /// Calculate Discount Percent
-  String? calculateSalePercentage(double originalPrice, double? salePrice){
-    if(salePrice == null || salePrice <= 0.0) return null;
-    if(originalPrice <= 0.0) return null;
-
-    double percentage = ((originalPrice - salePrice) / originalPrice) * 100;
-    return percentage.toStringAsFixed(1); // not give decimal answer
+    return priceToUse.toStringAsFixed(2);
   }
 
-  /// Check Product Stock
+  /// Calculate discount percentage
+  String? calculateSalePercentage(double originalPrice, double? salePrice) {
+    if (salePrice == null || salePrice <= 0.0) return null;
+    if (originalPrice <= 0.0) return null;
+
+    final percentage =
+        ((originalPrice - salePrice) / originalPrice) * 100;
+
+    return percentage.toStringAsFixed(1);
+  }
+
+  /// Check stock status
   String getProductStockStatus(int stock) {
     return stock > 0 ? 'In Stock' : 'Out of Stock';
   }
-
-
 }

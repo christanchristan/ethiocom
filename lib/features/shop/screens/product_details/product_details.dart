@@ -13,6 +13,8 @@ import 'package:shopping_store/features/shop/screens/product_reviews/profuct_rev
 import 'package:shopping_store/utils/constants/enums.dart';
 import 'package:shopping_store/utils/constants/image_strings.dart';
 import '../../../../utils/constants/sizes.dart';
+import 'package:shopping_store/features/shop/screens/checkout/checkout.dart';
+import 'package:shopping_store/features/shop/screens/product_details/product_details.dart';
 
 class ProductDetailsScreen extends StatelessWidget {
   const ProductDetailsScreen({super.key, required this.product});
@@ -48,9 +50,14 @@ class ProductDetailsScreen extends StatelessWidget {
 
 
 
-                  /// Checkout Button
-                  SizedBox(width:double.infinity,child:  ElevatedButton(onPressed: (){}, child: const Text('Checkout'))),
-                  const SizedBox(height: HkSizes.spaceBtwSections,),
+                  SizedBox(
+  width: double.infinity,
+  child: ElevatedButton(
+    onPressed: () => Get.to(() => const CheckoutScreen()),
+
+    child: const Text('ViewCart'),
+  ),
+),
 
                   /// Description
                   const HkSectionHeading(title: 'Description'),

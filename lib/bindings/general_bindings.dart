@@ -11,7 +11,7 @@ class GeneralBindings extends Bindings{
   @override
   void dependencies() {
     Get.put(NetworkManager());
-    Get.put(VariationController());
+   
     Get.put(AddressController());
     Get.put(CheckoutController());
 

@@ -1,6 +1,5 @@
 
 
-
 import 'package:get/get.dart';
 import 'package:shopping_store/features/shop/controllers/product/cart_controller.dart';
 import 'package:shopping_store/features/shop/controllers/product/images_controller.dart';
@@ -34,7 +33,7 @@ class VariationController extends GetxController{
       // Show selected variation quantity already in the cart
       if(selectedVariation.id.isNotEmpty){
         final cartController = CartController.instance;
-        cartController.productQuantityInCart.value = cartController.getVariationQuantityInCart(product.id, selectedVariation.id);
+        cartController.productQuantityInCart.value = cartController.getVariationQuantityInCart(product.pid, selectedVariation.id);
       }
 
       // Assign Selected Variation to Rx

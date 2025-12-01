@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:shopping_store/common/widgets/custom_shapes/containers/rounded_container.dart';
 import 'package:shopping_store/common/widgets/images/circular_image.dart';
 import 'package:shopping_store/common/widgets/products/product_price_text.dart';
-import 'package:shopping_store/common/widgets/texts/brand_title_text_with_verify_icon.dart';
 import 'package:shopping_store/common/widgets/texts/product_title.dart';
 import 'package:shopping_store/features/shop/controllers/product/product_controller.dart';
 import 'package:shopping_store/features/shop/models/product_model.dart';
@@ -21,8 +20,13 @@ class HkProductMetaData extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = ProductController.instance;
-    final salePercentage = controller.calculateSalePercentage(product.price, product.salePrice);
     final dark = HkHelperFunctions.isDarkMode(context);
+
+    // Calculate sale percentage (if salePrice exists and > 0)
+    final salePercentage = (product.salePrice != null && product.salePrice! > 0)
+        ? controller.calculateSalePercentage(product.price, product.salePrice)
+        : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -30,73 +34,68 @@ class HkProductMetaData extends StatelessWidget {
         Row(
           children: [
             /// Sale Tag
-            if(salePercentage != null)
-            HkRoundedContainer(
+            if (salePercentage != null)
+              HkRoundedContainer(
                 radius: HkSizes.sm,
                 backgroundColor: HkColors.secondary.withOpacity(0.8),
-                padding: const EdgeInsets.symmetric(horizontal: HkSizes.sm, vertical: HkSizes.xs),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: HkSizes.sm, vertical: HkSizes.xs),
                 child: Text(
                   '$salePercentage%',
-                  style: Theme.of(context).textTheme.labelLarge!.apply(color: HkColors.black),
-                )),
-            const SizedBox(
-              width: HkSizes.spaceBtwItems,
-            ),
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelLarge!
+                      .apply(color: HkColors.black),
+                ),
+              ),
+            const SizedBox(width: HkSizes.spaceBtwItems),
 
-            /// Price
-            if (product.productType == ProductType.single.toString() && product.salePrice > 0)
+            /// Original Price
+            if (product.salePrice != null && product.salePrice! > 0)
               Text(
                 '\$${product.price.toStringAsFixed(0)}',
-                style: Theme.of(context).textTheme.titleSmall!.apply(decoration: TextDecoration.lineThrough),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall!
+                    .apply(decoration: TextDecoration.lineThrough),
               ),
-            if (product.productType == ProductType.single.toString() && product.salePrice > 0)
-              const SizedBox(
-                width: HkSizes.spaceBtwItems,
-              ),
+            if (product.salePrice != null && product.salePrice! > 0)
+              const SizedBox(width: HkSizes.spaceBtwItems),
+
+            /// Sale Price / Regular Price
             HkProductPriceText(
               price: controller.getProductPrice(product),
               isLarge: true,
-            )
-          ],
-        ),
-        const SizedBox(
-          height: HkSizes.spaceBtwItems / 1.5,
-        ),
-
-        /// Title
-        HkProductTitleText(title: product.title),
-        const SizedBox(
-          height: HkSizes.spaceBtwItems / 1.5,
-        ),
-
-        /// Stock Status
-        Row(
-          children: [
-            const HkProductTitleText(title: 'Status'),
-            const SizedBox(width: HkSizes.spaceBtwItems),
-            Text(
-              controller.getProductStockStatus(product.stock),
-              style: Theme.of(context).textTheme.titleMedium,
-            )
+            ),
           ],
         ),
         const SizedBox(height: HkSizes.spaceBtwItems / 1.5),
 
-        /// Brand
+        /// Product Title
+        HkProductTitleText(title: product.title),
+        const SizedBox(height: HkSizes.spaceBtwItems / 1.5),
+
+        /// Product Vendor (optional)
         Row(
           children: [
+            /// Vendor Image
             HkCircularImage(
-              image: (product.brand != null) ? product.brand!.image : '',
-              width: 32,
-              height: 32,
-              overlayColor: dark ? HkColors.white : HkColors.black,
-            ),
-            HkBrandTitleWithVerifyIcon(
-              title: (product.brand != null) ? product.brand!.name : '',
-              brandTextSize: TextSizes.medium,
+  image: (product.pImages.isNotEmpty)
+      ? product.pImages.first // API image URL
+      : 'assets/images/placeholder.png', // <-- local placeholder
+  width: 32,
+  height: 32,
+  overlayColor: dark ? HkColors.white : HkColors.black,
+),
+            const SizedBox(width: HkSizes.spaceBtwItems / 2),
+
+            /// Vendor Text
+            Text(
+              'Vendor: ${product.vendor != null ? product.vendor.toString() : 'Unknown'}',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
           ],
-        )
+        ),
       ],
     );
   }

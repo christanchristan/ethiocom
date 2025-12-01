@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:shopping_store/features/shop/screens/home/home.dart';
+import  'package:shopping_store/navigation_menu.dart';
 
 import '../../screens/login/login.dart';
 
@@ -27,7 +29,8 @@ class OnBoardingController extends GetxController{
     if(currentIndex.value == 2){
       GetStorage storage = GetStorage();
       storage.write('IsFirstTime', false);
-      Get.offAll(const LoginScreen());
+      Get.offAll(const NavigationMenu());
+      
     }else{
      currentIndex.value = currentIndex.value + 1;
      pageController.jumpToPage(currentIndex.value);

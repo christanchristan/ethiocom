@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:shopping_store/common/widgets/custom_shapes/containers/rounded_container.dart';
 import 'package:shopping_store/common/widgets/products/product_price_text.dart';
 import 'package:shopping_store/common/widgets/texts/product_title.dart';
-import 'package:shopping_store/common/widgets/texts/section_heading.dart';
-import 'package:shopping_store/features/shop/controllers/product/variation_controller.dart';
+import 'package:shopping_store/features/shop/controllers/product/product_controller.dart';
+import 'package:shopping_store/features/shop/models/product_model.dart';
 import 'package:shopping_store/utils/constants/colors.dart';
 import 'package:shopping_store/utils/constants/sizes.dart';
 import 'package:shopping_store/utils/helpers/helper_functions.dart';
-
-import '../../../../../common/widgets/chips/choice_chip.dart';
-import '../../../models/product_model.dart';
 
 class HkProductAttributes extends StatelessWidget {
   const HkProductAttributes({super.key, required this.product});
@@ -20,122 +16,71 @@ class HkProductAttributes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = HkHelperFunctions.isDarkMode(context);
-    final controller = Get.put(VariationController());
-    return Obx(
-      () => Column(
-        children: [
-          /// Selected Attribute Pricing & Description
-          // Display variation price and stock when some variation is selected
-          if(controller.selectedVariation.value.id.isNotEmpty)
-          HkRoundedContainer(
-            backgroundColor: dark ? HkColors.darkerGrey : HkColors.grey,
-            padding: const EdgeInsets.all(HkSizes.md),
+    final controller = ProductController.instance;
 
-            /// Title, Price and Stock Status
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const HkSectionHeading(title: 'Variation'),
-                    const SizedBox(
-                      width: HkSizes.spaceBtwItems,
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        /// Price Row
-                        Row(
-                          children: [
-                            const HkProductTitleText(
-                              title: 'Price : ',
-                              smallSize: true,
-                            ),
+    // Calculate sale percentage if needed
+    final salePercentage = (product.salePrice != null && product.salePrice! > 0)
+        ? controller.calculateSalePercentage(product.price, product.salePrice)
+        : null;
 
-                            /// Actual Price
-                            if(controller.selectedVariation.value.salePrice > 0)
-                            Text(
-                              '\$${controller.selectedVariation.value.price.toStringAsFixed(0)}',
-                              style: Theme.of(context).textTheme.titleSmall!.apply(overflow: TextOverflow.ellipsis,decoration: TextDecoration.lineThrough),
-                            ),
-                            const SizedBox(
-                              width: HkSizes.spaceBtwItems,
-                            ),
-
-                            /// Sale Price
-                            HkProductPriceText(price: controller.getVariationPrice()),
-                          ],
-                        ),
-
-                        /// Stock Row
-                        Row(
-                          children: [
-                            const HkProductTitleText(
-                              title: 'Stock : ',
-                              smallSize: true,
-                            ),
-                            Text(
-                              controller.variationStockStatus.value,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            )
-                          ],
-                        )
-                      ],
-                    )
-                  ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        /// Price Row
+        Row(
+          children: [
+            if (salePercentage != null)
+              HkRoundedContainer(
+                radius: HkSizes.sm,
+                backgroundColor: HkColors.secondary.withOpacity(0.8),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: HkSizes.sm, vertical: HkSizes.xs),
+                child: Text(
+                  '$salePercentage%',
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelLarge!
+                      .apply(color: HkColors.black),
                 ),
+              ),
+            const SizedBox(width: HkSizes.spaceBtwItems),
 
-                /// Variation Description
-                HkProductTitleText(
-                  title: controller.selectedVariation.value.description ?? '',
-                  smallSize: true,
-                  maxLines: 4,
-                )
-              ],
+            /// Original Price
+            if (product.salePrice != null && product.salePrice! > 0)
+              Text(
+                '\$${product.price.toStringAsFixed(0)}',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall!
+                    .apply(decoration: TextDecoration.lineThrough),
+              ),
+            if (product.salePrice != null && product.salePrice! > 0)
+              const SizedBox(width: HkSizes.spaceBtwItems),
+
+            /// Sale / Regular Price
+            HkProductPriceText(
+              price: controller.getProductPrice(product),
+              isLarge: true,
             ),
-          ),
-          const SizedBox(
-            height: HkSizes.spaceBtwItems,
-          ),
+          ],
+        ),
+        const SizedBox(height: HkSizes.spaceBtwItems / 1.5),
 
-          /// Attributes
-          /// Multiple Colors Attributes & Multiple Sizes Attributes
-          Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: product.productAttributes!.map((attribute) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    HkSectionHeading(title: attribute.name ?? ''),
-                    const SizedBox(
-                      height: HkSizes.spaceBtwItems / 2,
-                    ),
-                    Obx(
-                      () => Wrap(
-                          spacing: 8,
-                          children: attribute.values!
-                              .map(
-                                (attributeValue) {
-                                  final isSelected = controller.selectedAttributes[attribute.name] == attributeValue; // 'Green' == 'Green'
-                                  final available = controller.getAttributesAvailabilityInVariation(product.productVariations!, attribute.name!)
-                                      .contains(attributeValue);
-                                  return HkChoiceChip(
-                                    text: attributeValue,
-                                    selected: isSelected,
-                                    onSelected: available ? (selected){
-                                      if(available && selected){
-                                        controller.onAttributeSelected(product, attribute.name ?? '', attributeValue);
-                                      }
-                                    } : null,
-                                  );
-                                }
-                              )
-                              .toList()),
-                    )
-                  ],
-                );
-              }).toList())
-        ],
-      ),
+        /// Product Title
+        HkProductTitleText(title: product.title),
+        const SizedBox(height: HkSizes.spaceBtwItems / 1.5),
+
+        /// Vendor Row (if available)
+        if (product.vendor != null)
+          Row(
+            children: [
+              Text(
+                'Vendor: ${product.vendor}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ],
+          ),
+      ],
     );
   }
 }

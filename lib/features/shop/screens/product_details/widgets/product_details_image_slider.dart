@@ -7,11 +7,9 @@ import 'package:shopping_store/utils/helpers/helper_functions.dart';
 
 import '../../../../../common/widgets/appbar/appbar.dart';
 import '../../../../../common/widgets/custom_shapes/curved_edges/curved_edges_widget.dart';
-import '../../../../../common/widgets/icons/circular_icon.dart';
 import '../../../../../common/widgets/images/rounded_image.dart';
 import '../../../../../common/widgets/products/favourite_icon/favourite_icon.dart';
 import '../../../../../utils/constants/colors.dart';
-import '../../../../../utils/constants/image_strings.dart';
 import '../../../../../utils/constants/sizes.dart';
 import '../../../models/product_model.dart';
 
@@ -26,9 +24,17 @@ class HkProductImageSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.put(ImagesController());
+
+    // Get all product images
     final images = controller.getAllProductImages(product);
 
+    // Initialize selectedProductImage if empty
+    if (images.isNotEmpty && controller.selectedProductImage.value.isEmpty) {
+      controller.selectedProductImage.value = images[0];
+    }
+
     final dark = HkHelperFunctions.isDarkMode(context);
+
     return HkCurvedEdgesWidget(
       child: Container(
         color: dark ? HkColors.darkerGrey : HkColors.light,
@@ -38,61 +44,73 @@ class HkProductImageSlider extends StatelessWidget {
             SizedBox(
               height: 400,
               child: Padding(
-                  padding: const EdgeInsets.all(HkSizes.productImageRadius * 2),
-                  child: Center(
-                    child: Obx(() {
-                      final image = controller.selectedProductImage.value;
-                      return GestureDetector(
-                        onTap: () => controller.showEnlargeImage(image),
-                        child: CachedNetworkImage(
-                          imageUrl: image,
-                          progressIndicatorBuilder: (context, url, progress) => CircularProgressIndicator(
-                            color: HkColors.primary,
-                            value: progress.progress,
-                          ),
-                        ),
-                      );
-                    }),
-                  )),
-            ),
-
-            /// Image Slider
-            Positioned(
-              right: 0,
-              left: HkSizes.defaultSpace,
-              bottom: 30,
-              child: SizedBox(
-                height: 80,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  shrinkWrap: true,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  separatorBuilder: (context, index) => const SizedBox(
-                    width: HkSizes.spaceBtwItems,
-                  ),
-                  itemCount: images.length,
-                  itemBuilder: (context, index) => Obx(() {
-                    final imageSelected = controller.selectedProductImage.value == images[index];
-                    return HkRoundedImage(
-                        width: 80,
-                        isNetworkImage: true,
-                        onPressed: () => controller.selectedProductImage.value = images[index],
-                        backgroundColor: dark ? HkColors.dark : HkColors.white,
-                        border: Border.all(color: imageSelected ? HkColors.primary : Colors.transparent),
-                        padding: const EdgeInsets.all(HkSizes.sm),
-                        imageUrl: images[index]);
+                padding: const EdgeInsets.all(HkSizes.productImageRadius * 2),
+                child: Center(
+                  child: Obx(() {
+                    final image = controller.selectedProductImage.value;
+                    return GestureDetector(
+                      onTap: () => controller.showEnlargeImage(image),
+                      child: image.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: image,
+                              progressIndicatorBuilder: (context, url, progress) =>
+                                  CircularProgressIndicator(
+                                color: HkColors.primary,
+                                value: progress.progress,
+                              ),
+                              errorWidget: (context, url, error) =>
+                                  const Icon(Icons.error),
+                            )
+                          : const Icon(Icons.image_not_supported, size: 100),
+                    );
                   }),
                 ),
               ),
             ),
 
+            /// Image Slider
+            if (images.isNotEmpty)
+              Positioned(
+                right: 0,
+                left: HkSizes.defaultSpace,
+                bottom: 30,
+                child: SizedBox(
+                  height: 80,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    shrinkWrap: true,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    separatorBuilder: (context, index) => const SizedBox(
+                      width: HkSizes.spaceBtwItems,
+                    ),
+                    itemCount: images.length,
+                    itemBuilder: (context, index) => Obx(() {
+                      final imageSelected =
+                          controller.selectedProductImage.value == images[index];
+                      return HkRoundedImage(
+                        width: 80,
+                       
+                        onPressed: () =>
+                            controller.selectedProductImage.value = images[index],
+                        backgroundColor: dark ? HkColors.dark : HkColors.white,
+                        border: Border.all(
+                            color:
+                                imageSelected ? HkColors.primary : Colors.transparent),
+                        padding: const EdgeInsets.all(HkSizes.sm),
+                        imageUrl: images[index],
+                      );
+                    }),
+                  ),
+                ),
+              ),
+
             /// AppBar Icons
             HkAppBar(
               showBackArrow: true,
               actions: [
-                HkFavouriteIcon(productId: product.id,)
+                HkFavouriteIcon(productId: product.pid.toString()),
               ],
-            )
+            ),
           ],
         ),
       ),

@@ -1,54 +1,79 @@
-
-
-
-import 'package:cloud_firestore/cloud_firestore.dart';
+// address_repository.dart
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:shopping_store/data/repositories/authentication/authentication_repository.dart';
-
 import '../../../features/authentication/models/address_model.dart';
 
-class AddressRepository extends GetxController{
+class AddressRepository extends GetxController {
   static AddressRepository get instance => Get.find();
 
-  final _db = FirebaseFirestore.instance;
+  /// Late initialization for GetStorage to prevent errors
+  late final GetStorage _storage;
 
+  @override
+  void onInit() {
+    super.onInit();
+    _storage = GetStorage(); // ✅ Safe initialization
+  }
 
-  Future<List<AddressModel>> fetchUserAddresses() async{
-    try{
-      final userId = AuthenticationRepository.instance.authUser!.uid;
-      if(userId.isEmpty) throw 'Unable to find user information. Try again in few minutes';
+  /// Fetch user addresses
+  Future<List<AddressModel>> fetchUserAddresses() async {
+    try {
+      final email = AuthenticationRepository.instance.currentUserEmail;
+      if (email == null) throw 'User not logged in5';
 
-      final snapshot = await _db.collection("Users").doc(userId).collection("Addresses").get();
-      final result = snapshot.docs.map((e) => AddressModel.fromDocumentSnapshot(e),).toList();
-
-      return result;
-
-    }catch(e){
+      final allAddresses = _storage.read('addresses_$email') ?? [];
+      return List<AddressModel>.from(
+        allAddresses.map((e) => AddressModel.fromJson(Map<String, dynamic>.from(e))),
+      );
+    } catch (e) {
       print(e);
-      throw e;
+      throw 'Unable to fetch addresses. Try again later';
     }
   }
 
-  /// Clear the "selected" field for all addresses
-  Future<void> updateSelectedField(String addressId, bool selected) async{
-    try{
+  /// Update "selected" field for a specific address
+  Future<void> updateSelectedField(String addressId, bool selected) async {
+    try {
+      final email = AuthenticationRepository.instance.currentUserEmail;
+      if (email == null) throw 'User not logged in4';
 
-      final userId = AuthenticationRepository.instance.authUser!.uid;
-      await _db.collection("Users").doc(userId).collection("Addresses").doc(addressId).update({'SelectedAddress': selected});
-    }catch(e){
+      final allAddresses = _storage.read('addresses_$email') ?? [];
+      final updatedAddresses = allAddresses.map((address) {
+        final map = Map<String, dynamic>.from(address);
+        if (map['id'] == addressId) {
+          map['selected'] = selected;
+        } else if (selected) {
+          // Ensure only one address is selected at a time
+          map['selected'] = false;
+        }
+        return map;
+      }).toList();
+
+      _storage.write('addresses_$email', updatedAddresses);
+    } catch (e) {
       throw 'Unable to update your address selection. Try again later';
     }
   }
 
-  Future<String> addAddress(AddressModel address) async{
-    try{
+  /// Add a new address
+  Future<String> addAddress(AddressModel address) async {
+    try {
+      final email = AuthenticationRepository.instance.currentUserEmail;
+      if (email == null) throw 'User not logged in3';
 
-      final userId = AuthenticationRepository.instance.authUser!.uid;
-      final currentAddress = await _db.collection("Users").doc(userId).collection("Addresses").add(address.toJson());
-      return currentAddress.id;
+      final allAddresses = _storage.read('addresses_$email') ?? [];
 
-    }catch(e){
-      throw 'Something went wrong while saving Address Information. Try again later';
+      // Generate a unique ID for the new address
+      final newAddress = address.toJson();
+      newAddress['id'] = DateTime.now().millisecondsSinceEpoch.toString();
+
+      allAddresses.add(newAddress);
+      _storage.write('addresses_$email', allAddresses);
+
+      return newAddress['id'];
+    } catch (e) {
+      throw 'Something went wrong while saving address information. Try again later';
     }
   }
 }

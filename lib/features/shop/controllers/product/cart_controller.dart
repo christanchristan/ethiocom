@@ -52,10 +52,7 @@ class CartController extends GetxController{
         return;
       }
     }else{
-      if(product.stock < 1){
-        HkHelperFunctions.warningSnackBar(title: 'Oh Snap!', message: 'Selected variation is out of stock');
-        return;
-      }
+   
     }
 
     // Convert the Product Model to a CartItemModel with the given quantity
@@ -132,21 +129,21 @@ class CartController extends GetxController{
 
     final variation = variationController.selectedVariation.value;
     final isVariation = variation.id.isNotEmpty;
-    final image = isVariation ? variation.image : product.thumbnail;
+    final image = isVariation ? variation.image : product.title;
     final price = isVariation
         ? variation.salePrice > 0.0
           ? variation.salePrice
           : variation.price
-        : product.salePrice > 0.0
+        : variation.salePrice > 0.0
           ? product.salePrice
           : product.price;
     return CartItemModel(
-        productId: product.id,
+        productId: product.pid,
         quantity: quantity,
-      brandName: product.brand != null ? product.brand!.name : '',
+      price:12,
       variationId: variation.id,
       image: image,
-      price:price,
+     
       title: product.title,
       selectedVariation: isVariation ? variation.attributeValues : null
     );
@@ -218,11 +215,11 @@ class CartController extends GetxController{
     // If product has no variations then calculate cartEntries and display total number
     // Else make default entries to 0 and show cartEntries when variation is selected
     if(product.productType == ProductType.single.toString()){
-      productQuantityInCart.value = getProductQuantityInCart(product.id);
+      productQuantityInCart.value = getProductQuantityInCart(product.pid);
     }else{
       final variationId = variationController.selectedVariation.value.id;
       if(variationId.isNotEmpty){
-        productQuantityInCart.value = getVariationQuantityInCart(product.id, variationId);
+        productQuantityInCart.value = getVariationQuantityInCart(product.pid, variationId);
       }else{
         productQuantityInCart.value = 0;
       }
